@@ -1,0 +1,31 @@
+{
+  "version": "0.2.1",
+  "recordedAt": "2026-12-03T21:08:30.562491+00:00",
+  "source_file_count": 19,
+  "source_root": "source",
+  "files_manifest": "lunaria-patch-files.json",
+  "linux_candidate": {
+    "path": "/dev/shm/ttzl-pc/lunaria-win-build/linux-obj/lunaria",
+    "bytes": 13453520,
+    "sha256": "1cb68f48cd3ae6f40f3390798e68625de7872a032a086cd2c1af0bf04b54b6ec"
+  },
+  "windows_candidate": {
+    "path": "/dev/shm/ttzl-pc/lunaria-win-build/obj/lunaria.exe",
+    "bytes": 20849664,
+    "sha256": "018d262563fa5a1ba7cb2fd31bd548ace5c34b98bccdb8eeff6de000d02725e7"
+  },
+  "cache_regression": {
+    "report": "verification/apks-cache-0.2.1/runtime-cache-report.json",
+    "sha256": "0f131937909522c6c07c22428a507de9a8e8041d7f79699bf1945c53a1af59e3",
+    "passed": true
+  },
+  "previous_unchanged_compatibility": {
+    "files": 18,
+    "freeze": "verification/previous-0.2.0/runtime-freeze.json",
+    "sha256": "7ad69cbb2c42fa76736ac4310a33026cfdbc9eccfa99709be355a800c125dbe5",
+    "note": "Earlier original-game gameplay proves the earlier binary only; its source remains unchanged."
+  },
+  "currentGameRuntimeTested": false,
+  "windows_execution": false,
+  "scope": "Actual Linux APKS installation/cache regression plus Windows cross-build; gameplay recorded separately."
+}

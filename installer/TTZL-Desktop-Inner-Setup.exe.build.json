@@ -1,0 +1,503 @@
+{
+  "builtAt": "2026-12-04T01:16:45.067988+00:00",
+  "version": "0.2.1",
+  "installer": {
+    "path": "/workspace/ttzl-pc/next-installer/TTZL-Desktop-Inner-Setup.exe",
+    "bytes": 47441228,
+    "sha256": "214d0185f6ce95aa3ccf5217ad6c76951bdb8f5a805034b92a2d05eb913b47cc"
+  },
+  "payload": [
+    {
+      "path": "/workspace/ttzl-pc/next-launcher/TTZL-Desktop.exe",
+      "bytes": 9323008,
+      "sha256": "01350c1144ce767979ec69cf314ae65dbcb8432f41b538074d98952cdcc1bace"
+    },
+    {
+      "path": "/workspace/ttzl-pc/next-installer/installer-readme.txt",
+      "bytes": 549,
+      "sha256": "6b39f61b8c5507650f8da1ee1667ee00137951a9f2ab3a2219154bc3d39e0630"
+    },
+    {
+      "path": "/workspace/ttzl-pc/next-installer/THIRD-PARTY-NOTICES.txt",
+      "bytes": 22748,
+      "sha256": "52aed1595bd261fca5449ddd6cd4ec6315a55588ead7a8a7d042ce3ebf683c22"
+    }
+  ],
+  "runtimeDirectory": "/workspace/ttzl-pc/runtime-0.2.1-successor/bundle",
+  "runtime": {
+    "schema": 1,
+    "totalBytes": 80032012,
+    "files": [
+      {
+        "path": "HANDOFF.txt",
+        "bytes": 1415,
+        "sha256": "33cfd0e296f3e71a1ad1eed6c32eee191c9bdfff93ba9b591bea0e7dd88fcf60"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 16726,
+        "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+      },
+      {
+        "path": "THIRD-PARTY-NOTICES.txt",
+        "bytes": 2611,
+        "sha256": "7b41c73bd3f2c74684df2a26ea8a11f033bd333817b09da51d296a580c89e498"
+      },
+      {
+        "path": "bundle-manifest.json",
+        "bytes": 13861,
+        "sha256": "34259f660944407f42dcc21976012d226f8d5aa565445f51b1a09bc65d4be99f"
+      },
+      {
+        "path": "glfw3.dll",
+        "bytes": 328029,
+        "sha256": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270"
+      },
+      {
+        "path": "keymaps/crossworlds.conf",
+        "bytes": 378,
+        "sha256": "35e500b07e0541ec29c2a3f40d922ed97dfacebab6a928ef96f2301016307f66"
+      },
+      {
+        "path": "keymaps/genshin.conf",
+        "bytes": 382,
+        "sha256": "5053139a4ac9ede2bec1a4839864f80d01330a05e222ea7e080f2548caf07f68"
+      },
+      {
+        "path": "libEGL.dll",
+        "bytes": 252928,
+        "sha256": "625af4e343a115422c906ecee1cc1c7cb9d9f1a5b3827620f80f30e6577f8a4a"
+      },
+      {
+        "path": "libGLESv2.dll",
+        "bytes": 11592704,
+        "sha256": "710e246f405a6f63005c0d91f385a1b7e62fb1cfc566fd0fbde01b7319a0d6a4"
+      },
+      {
+        "path": "libc++.dll",
+        "bytes": 1992192,
+        "sha256": "fa915e3a0506e68fcf5eb138ba2b32ae948a41081e1def67e3dd23a07fe8c9c6"
+      },
+      {
+        "path": "libcrypto-4-x64.dll",
+        "bytes": 5593928,
+        "sha256": "9e49caf011a49dfa6e88316d5b25badc9b2fd0f8ac3610bbb7da83b86ab1a77f"
+      },
+      {
+        "path": "libgcc_s_seh-1.dll",
+        "bytes": 150025,
+        "sha256": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd"
+      },
+      {
+        "path": "libgnurx-0.dll",
+        "bytes": 70387,
+        "sha256": "322d8c6ccf63ecdb19e587644c4a956399370fe507ac33c9b38968e7604a3e98"
+      },
+      {
+        "path": "libssl-4-x64.dll",
+        "bytes": 1155543,
+        "sha256": "ede3583b8f7c246d66cab505d4157e130d1f7bf5d782ce5019fe53139c8e749e"
+      },
+      {
+        "path": "libstdc++-6.dll",
+        "bytes": 2659194,
+        "sha256": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a"
+      },
+      {
+        "path": "libunwind.dll",
+        "bytes": 177152,
+        "sha256": "507dba40b5c12e8d9c0b39b8ce745d53e37fcbda2d0cc5f5e769105610da4c12"
+      },
+      {
+        "path": "libwinpthread-1.dll",
+        "bytes": 312320,
+        "sha256": "d1e26cff0977ab0a0a1f7507459f7b7a4ee9b54c31404c6a591e8661612c4df9"
+      },
+      {
+        "path": "libz-1.dll",
+        "bytes": 148154,
+        "sha256": "934103c50623302548a1cf66fbc22f0029e4eb4556343252a505e2fc005e835f"
+      },
+      {
+        "path": "licenses/android-build-tools-34/NOTICE.txt",
+        "bytes": 1069352,
+        "sha256": "cb4f54f1b0f849d20a3aae5a5dfd193fb15c24a9bc20241deba5b75a521f2ca7"
+      },
+      {
+        "path": "licenses/android-zlib/CHROMIUM-LICENSE",
+        "bytes": 1536,
+        "sha256": "368cca1106be99d39ecd32a38d8305585d802a475effb66380b91ffc9bcf709b"
+      },
+      {
+        "path": "licenses/android-zlib/LICENSE",
+        "bytes": 910,
+        "sha256": "e1cfcc55c325b3f78cf55df9664abaa066e2271dffe8213347d9fccdfbac8f2c"
+      },
+      {
+        "path": "licenses/android-zlib/METADATA",
+        "bytes": 585,
+        "sha256": "9302cf00367d6f17de9a9178d44066a28f42ef3169dd4d3b1b111f982f55f34b"
+      },
+      {
+        "path": "licenses/android-zlib/README.chromium",
+        "bytes": 1289,
+        "sha256": "fe9fe30ca3776e4ed9e2bdde015e0cb03f26f32c42640955d213de2df7ff8669"
+      },
+      {
+        "path": "licenses/android-zlib/adler32_simd.c",
+        "bytes": 13843,
+        "sha256": "2e813211c76bc5d91fd16afc2ed3d0ea4eed9d3b0d47f9fb3aadc74996d8b577"
+      },
+      {
+        "path": "licenses/android-zlib/crc32_simd.c",
+        "bytes": 18193,
+        "sha256": "8db6cd08c69e69020a857d0472e89aa26a5b526a8b2999444015914de656f79c"
+      },
+      {
+        "path": "licenses/android-zlib/zlib.h",
+        "bytes": 99382,
+        "sha256": "9fddc625028f43db3b278cf3af562b29c00fadd91cb893b2223120a330d5bb8f"
+      },
+      {
+        "path": "licenses/bionic/libc-NOTICE.txt",
+        "bytes": 255116,
+        "sha256": "67128fa0d11c374f0627a7166d8e0945351c101db1e72922acb161677c6764ed"
+      },
+      {
+        "path": "licenses/bionic/libm-NOTICE.txt",
+        "bytes": 58564,
+        "sha256": "b755cf70e49968aa6a79df4cd2c700dafd86226418523a8720ec5574265fc297"
+      },
+      {
+        "path": "licenses/boost/copyright",
+        "bytes": 2175464,
+        "sha256": "87ff229c71d391f951383b2246ba630c849e2024ea42a2ac9113dc9646f1e667"
+      },
+      {
+        "path": "licenses/libgnurx/COPYING.LIB",
+        "bytes": 26536,
+        "sha256": "ca0061fc1381a3ab242310e4b3f56389f28e3d460eb2fd822ed7a21c6f030532"
+      },
+      {
+        "path": "licenses/llvm-mingw/LICENSE.TXT",
+        "bytes": 15141,
+        "sha256": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"
+      },
+      {
+        "path": "licenses/lunaria/LICENSE",
+        "bytes": 16726,
+        "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+      },
+      {
+        "path": "licenses/lunaria/LICENSE.simplewebp",
+        "bytes": 3277,
+        "sha256": "5158a6aeb49161aaaddea5f7b687f531ad60914cc2f937a0ed5e043acaad3023"
+      },
+      {
+        "path": "licenses/lunaria/LICENSE.unicode",
+        "bytes": 1995,
+        "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+      },
+      {
+        "path": "licenses/lunaria/dynarmic/LICENSE.txt",
+        "bytes": 651,
+        "sha256": "14ef8e5ce8e564bbbe28bc7a306de80c786124de34955b2b4e868cb64bbe9faa"
+      },
+      {
+        "path": "licenses/lunaria/dynarmic/externals/biscuit/LICENSE.md",
+        "bytes": 1057,
+        "sha256": "fab5d630b6474d7729a9cd8bff584e3c5d685259815228a12477015852a42596"
+      },
+      {
+        "path": "licenses/lunaria/dynarmic/externals/catch/LICENSE.txt",
+        "bytes": 1338,
+        "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+      },
+      {
+        "path": "licenses/lunaria/dynarmic/externals/fmt/LICENSE.rst",
+        "bytes": 1431,
+        "sha256": "07580f2a3b35709ce703d523f447b242f6dfec7582a8c0df102c7fa2849375f8"
+      },
+      {
+        "path": "licenses/lunaria/dynarmic/externals/mcl/LICENSE",
+        "bytes": 1066,
+        "sha256": "63343a4ec1a8ae9a0183dafe2663c1ea5a95eb583c1447ec2e93c9c9f02817ee"
+      },
+      {
+        "path": "licenses/lunaria/dynarmic/externals/oaknut/LICENSE",
+        "bytes": 1084,
+        "sha256": "8b689195ab4141a20f92a525d1f268893a1e44d51adf2fb5b4caec8769a33dbd"
+      },
+      {
+        "path": "licenses/lunaria/dynarmic/externals/robin-map/LICENSE",
+        "bytes": 1102,
+        "sha256": "11f2c685ba565a31aef1219f63a7a8845602c97bff70016b9e3278dfe51a2ec5"
+      },
+      {
+        "path": "licenses/lunaria/dynarmic/externals/xbyak/COPYRIGHT",
+        "bytes": 1501,
+        "sha256": "7e411d5c5d38501a504843f58afb6824439c828872b35d2ff1e892e73fd1a30d"
+      },
+      {
+        "path": "licenses/lunaria/dynarmic/externals/zycore/LICENSE",
+        "bytes": 1122,
+        "sha256": "bad974d260b4697edfdf3a126c33d451a512947b5265f6014fb66173f42ccab3"
+      },
+      {
+        "path": "licenses/lunaria/dynarmic/externals/zydis/LICENSE",
+        "bytes": 1122,
+        "sha256": "1218751ea297d1559d768da22dfb95248d6b7c6fdcf3aedecd53a818694b6bf9"
+      },
+      {
+        "path": "licenses/lunaria/scripts/mime-data/LICENSE.mime-support",
+        "bytes": 442,
+        "sha256": "ce7ee91d78762c6810e8423d731d7b5209d05fb6a006ebfe609bf1d4ed8bcdb6"
+      },
+      {
+        "path": "licenses/lunaria/src/dvm/third_party/LICENSE",
+        "bytes": 2598,
+        "sha256": "dd1c647e6f767f8ff4b2dfae0fed314726600a01e0cf1ef556afddd5fa96ff15"
+      },
+      {
+        "path": "licenses/lunaria/src/lib/musl/COPYRIGHT",
+        "bytes": 6204,
+        "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+      },
+      {
+        "path": "licenses/lunaria/src/linker/NOTICE",
+        "bytes": 10695,
+        "sha256": "38751245389e1e23f73e6f5384b5cbe7fa972cc4410c5adc9c04b082a0b9561a"
+      },
+      {
+        "path": "licenses/lunaria/src/luna-ui/LICENSE",
+        "bytes": 16726,
+        "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+      },
+      {
+        "path": "licenses/msys2/angleproject/LICENSE",
+        "bytes": 1643,
+        "sha256": "bf4da21bd20bcfb5b60b7ecc67fa864a79be049e21d6178076887f178dd6c71a"
+      },
+      {
+        "path": "licenses/msys2/glfw/LICENSE",
+        "bytes": 904,
+        "sha256": "149704059b5d0bf551637e50042dd4de9c2cae921021f6636298911e3a5f9462"
+      },
+      {
+        "path": "licenses/msys2/jsoncpp/LICENSE",
+        "bytes": 2714,
+        "sha256": "cec0db5f6d7ed6b3a72647bd50aed02e13c3377fd44382b96dc2915534c042ad"
+      },
+      {
+        "path": "licenses/msys2/libgcc/COPYING.RUNTIME",
+        "bytes": 3324,
+        "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+      },
+      {
+        "path": "licenses/msys2/libgcc/COPYING3",
+        "bytes": 35147,
+        "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+      },
+      {
+        "path": "licenses/msys2/libjpeg-turbo/LICENSE.md",
+        "bytes": 6077,
+        "sha256": "ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579"
+      },
+      {
+        "path": "licenses/msys2/libjpeg-turbo/README.ijg",
+        "bytes": 12799,
+        "sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6"
+      },
+      {
+        "path": "licenses/msys2/libjpeg-turbo/README.md",
+        "bytes": 17831,
+        "sha256": "bd71f6ebae1c151e4b5fe7072dc2cedcf33671fa40d91ad5f9058ecdc0b01721"
+      },
+      {
+        "path": "licenses/msys2/libjpeg-turbo/simd/jsimdext.inc",
+        "bytes": 15563,
+        "sha256": "68c5d236785edf75344cebe8b9bec36568bd35c96eb72cc67ffecd66c17dbd74"
+      },
+      {
+        "path": "licenses/msys2/libpng/LICENSE",
+        "bytes": 5345,
+        "sha256": "bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526"
+      },
+      {
+        "path": "licenses/msys2/libstdc++/COPYING.RUNTIME",
+        "bytes": 3324,
+        "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+      },
+      {
+        "path": "licenses/msys2/libstdc++/COPYING3",
+        "bytes": 35147,
+        "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+      },
+      {
+        "path": "licenses/msys2/libwinpthread/COPYING",
+        "bytes": 2883,
+        "sha256": "63263614cdd29f2f93cba85e992f041b31f9fc7b4033692f31269489a8a1b177"
+      },
+      {
+        "path": "licenses/msys2/openssl/LICENSE",
+        "bytes": 10175,
+        "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+      },
+      {
+        "path": "licenses/msys2/rapidjson/license.txt",
+        "bytes": 5152,
+        "sha256": "a140e5d46fe734a1c78f1a3c3ef207871dd75648be71fdda8e309b23ab8b1f32"
+      },
+      {
+        "path": "licenses/msys2/tzdata/LICENSE",
+        "bytes": 252,
+        "sha256": "0613408568889f5739e5ae252b722a2659c02002839ad970a63dc5e9174b27cf"
+      },
+      {
+        "path": "licenses/msys2/vulkan-headers/LICENSE",
+        "bytes": 495,
+        "sha256": "95ad366d23fadf701d355bc45fb8b82ae2d700239471d35d41286ac3b08ff903"
+      },
+      {
+        "path": "licenses/msys2/zlib/LICENSE",
+        "bytes": 1002,
+        "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+      },
+      {
+        "path": "licenses/sqlite/REBUILD.md",
+        "bytes": 1043,
+        "sha256": "1b83d349236dcec0f0aeefc947cfc4f1d7956e167669bb41f1893e3fe11b5eca"
+      },
+      {
+        "path": "licenses/sqlite/copyright.html",
+        "bytes": 8351,
+        "sha256": "44ca9f793055c8e32fc65f65a4f5bcf813a33f5bdaaa084067dd617a4ed3cc70"
+      },
+      {
+        "path": "licenses/sqlite/provenance.json",
+        "bytes": 2150,
+        "sha256": "425acb2afc22be43b83ab51d67cdd94df9893c42045f68ed145f862ae0c2ea20"
+      },
+      {
+        "path": "licenses/upstream-runtime/musl.txt",
+        "bytes": 6204,
+        "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+      },
+      {
+        "path": "licenses/upstream-runtime/unicode.txt",
+        "bytes": 1995,
+        "sha256": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+      },
+      {
+        "path": "lunaria.conf.sample",
+        "bytes": 9523,
+        "sha256": "613f19e13de1239c4ec178bb31bc84c537b85ab86a1bf8a8ed637e30fc1f09aa"
+      },
+      {
+        "path": "lunaria.exe",
+        "bytes": 20894720,
+        "sha256": "0e87da65769bce0e38476b9d545fdca41edcbc5216038c9480141ccd8a487207"
+      },
+      {
+        "path": "runtime/README.txt",
+        "bytes": 110,
+        "sha256": "a24dee467ec7afae9fd73ea8a87446a04f555da83023a461b70bd17918efc03b"
+      },
+      {
+        "path": "sources/lunaria-corresponding-source.tar.gz",
+        "bytes": 25229079,
+        "sha256": "9a8d85d431e93654bffad3d90f914fef3b857713f6df117d13ee3c53cd2852a1"
+      },
+      {
+        "path": "sqlite3.dll",
+        "bytes": 3519488,
+        "sha256": "4b59d3cded9dc1608544160f3b4b10ac974c6ac0d6ffc23064e5f4c8dbd05aea"
+      },
+      {
+        "path": "syslib-arm64/libc-pure.so",
+        "bytes": 1135488,
+        "sha256": "dba9e91341c1ac3213f939e8ea796c2ef08e8ceb8c46a2c33919902b7bdf66f6"
+      },
+      {
+        "path": "syslib-arm64/liblunaria_guest.so",
+        "bytes": 23160,
+        "sha256": "510988bc9175429f714d86a8fc2c24c07582c373edae399d54ad057089ceccf7"
+      },
+      {
+        "path": "syslib-arm64/libm.so",
+        "bytes": 265496,
+        "sha256": "06058af55fc85804d8a5f9b7b38ef726e22953e0a79b3b59cbcfad490872da85"
+      },
+      {
+        "path": "syslib-arm64/libz.so",
+        "bytes": 310616,
+        "sha256": "c2a3eaed6502a167ccba845df48c39b87636458d1df44b7f8928e459c03befb0"
+      },
+      {
+        "path": "zlib1.dll",
+        "bytes": 190835,
+        "sha256": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+      }
+    ],
+    "directories": [
+      "keymaps",
+      "licenses",
+      "licenses/android-build-tools-34",
+      "licenses/android-zlib",
+      "licenses/bionic",
+      "licenses/boost",
+      "licenses/libgnurx",
+      "licenses/llvm-mingw",
+      "licenses/lunaria",
+      "licenses/lunaria/dynarmic",
+      "licenses/lunaria/dynarmic/externals",
+      "licenses/lunaria/dynarmic/externals/biscuit",
+      "licenses/lunaria/dynarmic/externals/catch",
+      "licenses/lunaria/dynarmic/externals/fmt",
+      "licenses/lunaria/dynarmic/externals/mcl",
+      "licenses/lunaria/dynarmic/externals/oaknut",
+      "licenses/lunaria/dynarmic/externals/robin-map",
+      "licenses/lunaria/dynarmic/externals/xbyak",
+      "licenses/lunaria/dynarmic/externals/zycore",
+      "licenses/lunaria/dynarmic/externals/zydis",
+      "licenses/lunaria/scripts",
+      "licenses/lunaria/scripts/mime-data",
+      "licenses/lunaria/src",
+      "licenses/lunaria/src/dvm",
+      "licenses/lunaria/src/dvm/third_party",
+      "licenses/lunaria/src/lib",
+      "licenses/lunaria/src/lib/musl",
+      "licenses/lunaria/src/linker",
+      "licenses/lunaria/src/luna-ui",
+      "licenses/msys2",
+      "licenses/msys2/angleproject",
+      "licenses/msys2/glfw",
+      "licenses/msys2/jsoncpp",
+      "licenses/msys2/libgcc",
+      "licenses/msys2/libjpeg-turbo",
+      "licenses/msys2/libjpeg-turbo/simd",
+      "licenses/msys2/libpng",
+      "licenses/msys2/libstdc++",
+      "licenses/msys2/libwinpthread",
+      "licenses/msys2/openssl",
+      "licenses/msys2/rapidjson",
+      "licenses/msys2/tzdata",
+      "licenses/msys2/vulkan-headers",
+      "licenses/msys2/zlib",
+      "licenses/sqlite",
+      "licenses/upstream-runtime",
+      "runtime",
+      "sources",
+      "syslib-arm64"
+    ]
+  },
+  "script": {
+    "path": "/workspace/ttzl-pc/next-installer/setup.nsi",
+    "bytes": 13929,
+    "sha256": "7e4b287d8757bc4affa81e12d647a363e06f775ea72d485f8749e4f8a88d9e3c"
+  },
+  "compression": "zlib",
+  "windowsExecutionTested": false,
+  "codeSigned": false,
+  "scope": "Current-user launcher plus bundled Lunaria; APK sidecars are copied at install time, never embedded, and installed game APK directories survive uninstall"
+}

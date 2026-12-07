@@ -1,0 +1,12 @@
+0.2.1 成套游戏包支持范围
+
+1. 手机安装工具直接导出的 APKS：base.apk + split_crownless_content.apk，外层 DEFLATE level 0（stored blocks）。
+2. 下载页封装的电脑 APKS：base.apk + split_crownless_content.apk，外层 ZIP_STORED；也兼容早期使用 crownless_content.apk 文件名的同格式封装。
+
+两种格式都只允许这两个根目录文件，按实际 AndroidManifest.xml 识别主包和 crownless_content。每个 APK 必须通过真实 v2/v3 签名及内容校验，包名、版本号和已验证签名身份必须一致。主包若登记 split2930.sha256，必须与资源 APK 的完整 SHA-256 一致。单独导入带资源登记的 base.apk 会被拒绝。
+
+外层允许 ZIP64，最多 8 GiB。内部 APK 必须为 ZIP32，每个不超过 0xfffffffe 字节。内部文件总展开大小最多 16 GiB；目录、路径、数量、压缩和 CRC 均有界检查。不处理 bundletool 多设备变体，不接受额外文件、一般 Huffman 压缩、加密或链接。
+
+手机导出的 DEFLATE-0 通过有界块索引直接读取原 APK 字节，最多 262144 个 stored blocks。没有把整个游戏解压进内存，也不为两个内部 APK 各复制一份大文件。启动前只复制整个 APKS 一次到私有临时目录，再验签并核对整包 SHA-256；Lunaria 得到这一个真实 APKS 路径，退出后删除临时副本。原导入路径保留，用于日后覆盖更新。
+
+校验记录见 verification-0.2.1.json。测试包括冻结 Android GameApkArchive.write 实际生成的多块 APKS（内部为真实签名的合成测试 APK）。这些测试不是 Crownless 2.9.37 的游戏实测，也没有发布或覆盖旧版桌面程序。

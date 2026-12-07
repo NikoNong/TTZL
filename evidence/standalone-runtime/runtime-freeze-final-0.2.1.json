@@ -1,0 +1,79 @@
+{
+  "version": "0.2.1",
+  "status": "handoff_build_known_game_black_screen",
+  "packagingAllowed": true,
+  "releaseAsFullyPlayableAllowed": false,
+  "windowsExecutable": {
+    "path": "/workspace/ttzl-pc/review-windows-guard-0.2.1/build/lunaria-clock-successor.exe",
+    "bytes": 20894720,
+    "sha256": "0e87da65769bce0e38476b9d545fdca41edcbc5216038c9480141ccd8a487207"
+  },
+  "windowsBuildReview": {
+    "path": "/workspace/ttzl-pc/review-windows-guard-0.2.1/build/build-clock-review.json",
+    "bytes": 568995,
+    "sha256": "b6486e1370fa4167cd82a7533c18aef93b16e070f0cbb69e0b20ee93376ec6eb"
+  },
+  "sourceFileCount": 2428,
+  "patchFileCount": 36,
+  "sourceManifest": {
+    "path": "/workspace/ttzl-pc/runtime-0.2.1-successor/release-metadata/source-files-final-0.2.1.json",
+    "bytes": 428293,
+    "sha256": "83f2bb1bc877b417d7fc130f1d591461edecca059d8c7dc3994a780a690f5da2"
+  },
+  "patchManifest": {
+    "path": "/workspace/ttzl-pc/runtime-0.2.1-successor/release-metadata/lunaria-patch-files-final-0.2.1.json",
+    "bytes": 5327,
+    "sha256": "40a0603a2de2f05fac20183a9a592ff7db656daa4b0980b5fce221ca4e69ee5f"
+  },
+  "linuxExecutable": {
+    "path": "/workspace/ttzl-pc/runtime-0.2.1-successor/linux-final/lunaria",
+    "bytes": 13453872,
+    "sha256": "4bd972cb73959000620f852d059b12e9c4465e81b9ce8962d60cf514838440d5"
+  },
+  "linuxJVM": {
+    "path": "/workspace/ttzl-pc/runtime-0.2.1-successor/linux-final/libjvm.so",
+    "bytes": 12586608,
+    "sha256": "1aab3a7bb8c3e52098b81c53db266c3fb709aa8fb9bb243368efeed470ab01b6"
+  },
+  "linuxBuildReview": {
+    "path": "/workspace/ttzl-pc/runtime-0.2.1-successor/metadata-final/linux-build-review.json",
+    "bytes": 49294,
+    "sha256": "ba50cfac329e491efdff9a2ec7b31a289f95b1f666e9073b079822b46aae8fbd"
+  },
+  "unicodeAndroidAndJNIReview": {
+    "path": "/workspace/ttzl-pc/review-windows-guard-0.2.1/environment/tiny-3157/\u4e2d\u6587 \u6d4b\u8bd5/verification.json",
+    "bytes": 5541,
+    "sha256": "1fcdff1bd88985da03796c49c2352e2d3ba29fd0b360dd40ce0b371c40a3ab41"
+  },
+  "webviewActualReview": {
+    "path": "/workspace/ttzl-pc/review-windows-webview-0.2.1/verification.json",
+    "bytes": 8963,
+    "sha256": "7df6cf3a7907be24bfd8d6a171f6e3ebc7978a07f8743a4f810d28472f1ed8a6"
+  },
+  "dynamicSQLite": {
+    "path": "/workspace/ttzl-pc/runtime-0.2.1-successor/release-metadata/dynamic-sqlite-dependency.json",
+    "bytes": 1163,
+    "sha256": "dc2ffbc1a23252124e28516b662eaa9ffdaad524a2207c19bb9e6bd7c01bd860"
+  },
+  "peValidation": {
+    "path": "/workspace/ttzl-pc/runtime-0.2.1-successor/release-metadata/pe-validation-final-0.2.1.json",
+    "bytes": 11835,
+    "sha256": "68786ee9227607fbb8d44b659cc854a4b1834ccb1a31d8cf4415294f976852e9"
+  },
+  "historicalBackendReview": {
+    "path": "/workspace/ttzl-pc/review-runtime-win-ipc-0.2.1/final-integration-review.json",
+    "bytes": 4354,
+    "sha256": "eb5a3b97b90a5827821e780313bd5837076557aad76aaec81635f8d645407c95"
+  },
+  "historicalEvidenceRelabeled": false,
+  "postFixtureChanges": {
+    "path": "/workspace/ttzl-pc/runtime-0.2.1-successor/release-metadata/post-fixture-changes.json",
+    "bytes": 1338,
+    "sha256": "9f9765a3b488e08520440667cf7bd0880f04a2218209f098db0c1e405b0ed9e0"
+  },
+  "windowsExecutedThroughWine": true,
+  "nativeWindowsMachineTested": false,
+  "completeGameQA": "Final Windows original game still renders black; menu not observed. Normal close exit 0. Further testing stopped at user request.",
+  "unsupportedAPI": "ContentResolver.openFileDescriptor(Uri,String)",
+  "productionAPKGuardModified": false
+}

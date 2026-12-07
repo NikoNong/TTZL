@@ -1,0 +1,11 @@
+TTZL Desktop 0.2.1 电脑版交接
+
+这份包含当前 Windows 运行库、对应完整源码、依赖和构建记录。电脑版尚未完成。
+最后运行库 SHA256：0e87da65769bce0e38476b9d545fdca41edcbc5216038c9480141ccd8a487207
+原版 12.4 能通过完整入口、资源校验并进入绘制循环，但画面仍黑，尚未看到主菜单或进入战局。正常关闭已记录 exit 0。
+最后修正了 Android clock() 单位；实际运行后黑屏依旧。10 位色 framebuffer 拷贝也已修正，实际游戏使用 RGB888，不能把该探针通过当成游戏修好。
+用户要求停止后续电脑测试，因此没有继续试玩、重新运行整套测试或制作可玩宣传视频。Crownless 最终 Windows 整包没有完成试玩。
+Windows 执行记录来自 Wine，不是实体 Windows 电脑。旧版组件检查保留原执行 SHA，没有改成最新运行库已通过。
+下一步应检查游戏首帧白、随后黑的真实顶点颜色/UV和启动状态；源纹理数据非零，DrawArrays 无错误，不能继续只查窗口合成。
+完整源代码在 sources/lunaria-corresponding-source.tar.gz；构建入口 build-windows-successor.sh，冻结与真实结果在 verification/successor-0.2.1。
+通用 ContentResolver.openFileDescriptor(Uri,String) 仍未支持；桌面存档功能由启动器处理。SQLite 官方后备库、来源校验和公开源代码已一并收录。

@@ -1,0 +1,59 @@
+{
+  "version": "0.2.1",
+  "createdAt": "2026-12-03T22:45:14.360724+00:00",
+  "binaries": [
+    {
+      "path": "/workspace/ttzl-pc/next-launcher/TTZL-Desktop.exe",
+      "bytes": 9323008,
+      "sha256": "01350c1144ce767979ec69cf314ae65dbcb8432f41b538074d98952cdcc1bace",
+      "command": [
+        "/dev/shm/ttzl-pc/toolchain/go/bin/go",
+        "build",
+        "-p",
+        "1",
+        "-trimpath",
+        "-ldflags",
+        "-s -w -H=windowsgui",
+        "-o",
+        "/workspace/ttzl-pc/next-launcher/TTZL-Desktop.exe",
+        "."
+      ]
+    },
+    {
+      "path": "/dev/shm/ttzl-pc/ttzl-desktop-0.2.1-final",
+      "bytes": 9011360,
+      "sha256": "c3a18af50f1dcfe4e5285d7c6ff68a03114cfcbb91d2069979ee9439a4a70286",
+      "command": [
+        "/dev/shm/ttzl-pc/toolchain/go/bin/go",
+        "build",
+        "-p",
+        "1",
+        "-trimpath",
+        "-ldflags",
+        "-s -w",
+        "-o",
+        "/dev/shm/ttzl-pc/ttzl-desktop-0.2.1-final",
+        "."
+      ]
+    }
+  ],
+  "verification": {
+    "path": "/workspace/ttzl-pc/review-apks-stored-layout-0.2.1/verification.json",
+    "bytes": 4061,
+    "sha256": "1a4a9f16f505c0a6612d87df2a2b1f104d11715110c679c4ac82580f5c2f8a75"
+  },
+  "predecessorVerification": {
+    "path": "/workspace/ttzl-pc/next-launcher/verification-0.2.1.json",
+    "bytes": 5178,
+    "sha256": "af85f9824069b0c5ccdec707a35f052b6def5598df69a4b7e2e3a42ddfea015f"
+  },
+  "windowsExecutionTested": false,
+  "nsisTestsPassed": 11,
+  "cacheVerification": {
+    "path": "/workspace/ttzl-pc/review-apks-cache-0.2.1/verification.json",
+    "bytes": 5727,
+    "sha256": "8a5ac3ee0dac1b9ac54acb7c0ee3cb5c65891b210954cf225777771d0e5d6832"
+  },
+  "displayChange": "Purgatory 12.4 public label; catalog identifier and game package version stay unchanged",
+  "predecessorBuildReceipt": "/workspace/ttzl-pc/evidence/launcher-build-0.2.1-before-display-update.json"
+}

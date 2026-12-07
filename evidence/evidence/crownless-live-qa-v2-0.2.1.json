@@ -1,0 +1,102 @@
+{
+  "schema": "crownless-live-runtime-qa-v1",
+  "time": 1796337754.4652052,
+  "environment": "Linux x86_64 + Lunaria b4a8b587, Xvfb :91, software OpenGL; not native Windows or Android device",
+  "runtimeSHA256": "b4a8b587394bf99929cb7461f1d591383eea1bd55b7a00426d118d792ffe7cd9",
+  "nativeSHA256": "f6039cc4fcfe98a8fd89210a271186363f6766faeb8d8970aa171f516692bd83",
+  "apksSHA256": "ed6e079754bbb13d9a9a7b344613179f035e8c70284649af08adbaec50e5db03",
+  "resourceRevision": "v2; UI/item corrections are pending v3",
+  "launch": "Unmodified desktop launcher API start -> declared EntryActivity104 -> independent game process; no skip-guard/direct-EW6 launch",
+  "inputSave": {
+    "version": "2.9.30 full unlock user provided",
+    "sha256": "434162292c448dcb42a00ff9371bbf539a946f80a8509df68b28547d3f825996"
+  },
+  "observedPassed": [
+    "imported old full-unlock save opens and displays owned generals and equipment",
+    "changing normal to hard saved successfully; preference dat exists",
+    "hard campaign 10001 七丘灾变 opened",
+    "unit selection and movement",
+    "attack animation and damage: -98 enemy, -26 own in first action",
+    "assigning 穆阿维叶一世 to cavalry, displayed HP 282 to 413",
+    "undo movement restores original tile and movement points",
+    "general-led movement and attack",
+    "AI turn completion reaches turn 2/20",
+    "manual save slot 1 says saved and displays campaign/country/time",
+    "single native game-window close returns to idle launcher, session exitCode 0"
+  ],
+  "pending": [
+    "restart/load slot and continue battle",
+    "actual recruitment flow",
+    "7901 actual upgrade and restart persistence",
+    "final v3 UI and missing-item visuals",
+    "Windows binary runtime behavior"
+  ],
+  "session": {
+    "path": "/workspace/ttzl-pc/demo-standalone/sessions/run-20261203T222519.971144269Z-c1a00b7c2f01/session.json",
+    "bytes": 1398,
+    "sha256": "794206062796e2befca6f798b73ec453f385db36953109d3f1a43a4886671dcc"
+  },
+  "logs": {
+    "path": "/workspace/ttzl-pc/demo-standalone/sessions/run-20261203T222519.971144269Z-c1a00b7c2f01/logcat.log",
+    "bytes": 880688,
+    "sha256": "886ac55eb529b4c6962c9c9972589963f3aeb2f3e0bd44c5c6e57c81ddaea933"
+  },
+  "screenshots": [
+    {
+      "path": "/workspace/ttzl-pc/video/sync-hard-saved.png",
+      "bytes": 1102668,
+      "sha256": "bb7b708a7084d19e6db22ae08d99026491e5e441c7547b02e299e7f3a6f76b33"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/sync-battle-ready.png",
+      "bytes": 1123550,
+      "sha256": "93a916e573aafc5ed93176e260fdf63b0c5bada86a122227787b6b5f02d241f6"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/sync-battle-selected.png",
+      "bytes": 2073321,
+      "sha256": "795927b9c07f60cdaa5bb2d0f58e0bf85cbf6d4770d3b5fada1952f779ba47cc"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/sync-battle-moved.png",
+      "bytes": 1843449,
+      "sha256": "69799ce4f05bed028acdb84c17b36ab702249bba8a6129eb83432c5f65a8b007"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/sync-battle-attack-result.png",
+      "bytes": 1818212,
+      "sha256": "afb1286b74f93f9c5aa9308fe94e1081eef005d862c671a21db395a06805af45"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/sync-battle-appointed.png",
+      "bytes": 2004790,
+      "sha256": "b6299313b1ad64278d918f31637f89a24fc82333f3a9f09e07ef40924005bbfe"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/sync-battle-undo-done.png",
+      "bytes": 1998323,
+      "sha256": "5ab523982ce1f5a110e9d8b498bec5bf728d1a06b11894e9f5fc65c6c4832859"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/sync-battle-ai-turn.png",
+      "bytes": 1061019,
+      "sha256": "271a840f863a60276dc0f57127ff742585bddac4aa1a502e3d95d4da1381092b"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/sync-battle-saved.png",
+      "bytes": 1181042,
+      "sha256": "c464d519e4b1a4635cdcfa883206dabbf516e8465ada3af0d804d30a8eb7d3e2"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/sync-single-close.png",
+      "bytes": 68459,
+      "sha256": "08c3e887a44eda920ac3dfabbd9c8fce073e34ec638c3fc2f50134856b2481bd"
+    }
+  ],
+  "notes": [
+    "Demo is not yet recorded.",
+    "No complete campaign victory or all scenarios claimed.",
+    "Previous original Japanese selection was corrected through game language UI; no font asset changed.",
+    "Private immutable APK snapshot was hard-linked to test release fixture to fit workspace, as separately recorded; this run does not claim package replacement race coverage."
+  ]
+}

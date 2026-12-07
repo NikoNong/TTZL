@@ -1,0 +1,74 @@
+{
+  "ready": true,
+  "scope": "Wine compatibility environment on Debian 13 amd64; not a native Windows machine.",
+  "wineVersion": "wine-10.0 (Debian 10.0~repack-6)",
+  "entry": "/workspace/ttzl-pc/wine-test/run-wine.sh",
+  "entrySHA256": "0f54366fec2e2460f119806c08e298ee8a6778f6f2acd659eb48373eaa37b495",
+  "prefix": "/workspace/ttzl-pc/wine-test/prefix",
+  "display": ":92",
+  "xvfbPID": 116083,
+  "diskBytesAtReport": 1680624383,
+  "packageManifest": "/workspace/ttzl-pc/wine-test/download-manifest.json",
+  "localRelocationChanges": [
+    "Extracted six official Debian packages under root/ with dpkg-deb -x; no system packages installed.",
+    "Local root/usr/lib/wine/wineserver shell wrapper invokes relocated wineserver64.",
+    "Local root/usr/share/wine/wine -> . symlink satisfies Debian wineserver relative NLS lookup.",
+    "Copied packaged x64 zlib1.dll to this isolated prefix system32 for Wine user32 import.",
+    "Disabled optional Mono/HTML installers via WINEDLLOVERRIDES; no Windows x86/i386 packages."
+  ],
+  "validation": {
+    "cmdVerExit": 0,
+    "cmdVerLog": "/workspace/ttzl-pc/wine-test/cmd-ver.log",
+    "cmdVerOutput": "Microsoft Windows 10.0.19043",
+    "winebootLastLog": "/workspace/ttzl-pc/wine-test/wineboot.log"
+  },
+  "packageSHA256s": [
+    {
+      "file": "wine64_10.0~repack-6_amd64.deb",
+      "sha256": "4cdf8319d873c13210815c1aac18859a56ea21b0b2d35a3388dab881464ed488"
+    },
+    {
+      "file": "libwine_10.0~repack-6_amd64.deb",
+      "sha256": "702c99d2fbaef2a4966667e0cdabd477ed1754c1b3b5d4476606eaf5fd6e1444"
+    },
+    {
+      "file": "libcapi20-3t64_3.27-3.2+b1_amd64.deb",
+      "sha256": "efaeffb50075c62048050c1e9eb75dc400ec276dbc08bba00c78f6473a3f5aa9"
+    },
+    {
+      "file": "libpcap0.8t64_1.10.5-2_amd64.deb",
+      "sha256": "6a756d536a5b0cd3ef92f19ff9f22ed80c66baadbc0fe55d599f4aa0c27d3f86"
+    },
+    {
+      "file": "libxkbregistry0_1.7.0-2_amd64.deb",
+      "sha256": "e9b5a7051efa2b299348b4f6b1ebc1416f2523c4224af495d9cca4adbb22183a"
+    },
+    {
+      "file": "libz-mingw-w64_1.3.1+dfsg-2_all.deb",
+      "sha256": "c4e6d6bfabe8b6d12c797736a3d762d83513b49f488d1aaf61d4526387a2dd3e"
+    }
+  ],
+  "parallelTestOwners": {
+    "processIPC": "native_integrate",
+    "descriptorTransfer": "crownless_restore",
+    "stateRegistry": "desktop_split_import",
+    "ARMRuntime": "difficulty_crash_fix"
+  },
+  "live91Touched": false,
+  "existingGameProfilesTouched": false,
+  "packagingInclude": [
+    "environment-report.json",
+    "download-manifest.json",
+    "run-wine.sh",
+    "cmd-ver.log"
+  ],
+  "packagingExclude": [
+    "root/",
+    "packages/",
+    "prefix/"
+  ],
+  "limitations": [
+    "Wine success demonstrates compatibility execution, not native Windows gameplay.",
+    "ANGLE pbuffer fallback is logged during the tiny runtime fixture; this environment has no native Windows graphics driver."
+  ]
+}

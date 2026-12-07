@@ -1,0 +1,962 @@
+diff --git a/src/arm_exec.cpp b/src/arm_exec.cpp
+index 4509c3f..6850e31 100644
+--- a/src/arm_exec.cpp
++++ b/src/arm_exec.cpp
+@@ -13588,9 +13588,17 @@ static std::map<uint32_t, GlBufferBindings> g_gl_buffer_bindings_by_ctx;
+ static thread_local uint32_t g_gl_bound_array_buf = 0;
+ static thread_local uint32_t g_gl_bound_elem_buf = 0;
+ static thread_local uint32_t g_gl_bound_vao = 0;
++static constexpr uint32_t GL_FAST_MAX_UNITS = 32;
++static constexpr uint32_t GL_FAST_MAX_TEX   = 4096;
++struct GlTexParamCacheEntry {
++  uint32_t gen;
++  uint8_t  mask; /* bit0=MAG(0x2800), bit1=MIN(0x2801), bit2=WRAP_S(0x2802), bit3=WRAP_T(0x2803) */
++  GLint    vals[4];
++};
+ struct GlTextureBindings {
+   GLenum active = 0x84C0; /* GL_TEXTURE0 */
+   std::map<GLenum, std::map<GLenum, GLuint>> units;
++  GLuint fast_bound_2d[GL_FAST_MAX_UNITS] = {};
+ };
+ static std::map<uint32_t, GlTextureBindings> g_gl_texture_bindings_by_ctx;
+ /* glDepthMask is the only way the guest changes GL_DEPTH_WRITEMASK, so the
+@@ -13600,6 +13608,67 @@ static std::map<uint32_t, GlTextureBindings> g_gl_texture_bindings_by_ctx;
+ static std::map<uint32_t, GLboolean> g_gl_depth_mask_by_ctx;
+ static thread_local GLenum g_gl_active_texture = 0x84C0;
+ static thread_local std::map<GLenum, std::map<GLenum, GLuint>> g_gl_texture_bindings;
++static thread_local uint32_t g_gl_fast_ctx_handle = 0;
++static thread_local GlTextureBindings *g_gl_cur_ctx_tex_bindings = nullptr;
++static thread_local GLuint g_gl_fast_bound_2d[GL_FAST_MAX_UNITS] = {};
++static thread_local bool   g_gl_fast_active_valid = false;
++static thread_local uint32_t g_gl_fast_tex_gen = 1;
++static thread_local GlTexParamCacheEntry g_gl_tex_param_cache[GL_FAST_MAX_TEX] = {};
++
++static inline uint32_t gl_fast_unit_idx(GLenum unit) {
++  return (unit >= 0x84C0u && unit < 0x84C0u + GL_FAST_MAX_UNITS)
++         ? (uint32_t)(unit - 0x84C0u)
++         : GL_FAST_MAX_UNITS;
++}
++static inline void gl_fast_invalidate_tex_params(void) {
++  ++g_gl_fast_tex_gen;
++  if (g_gl_fast_tex_gen == 0) {
++    std::memset(g_gl_tex_param_cache, 0, sizeof g_gl_tex_param_cache);
++    g_gl_fast_tex_gen = 1;
++  }
++}
++static inline void gl_fast_invalidate_tex_param_one(GLuint tex) {
++  if (tex > 0 && tex < GL_FAST_MAX_TEX)
++    g_gl_tex_param_cache[tex].mask = 0;
++}
++static inline void gl_fast_invalidate_tex_one(GLuint tex) {
++  gl_fast_invalidate_tex_param_one(tex);
++  for (uint32_t i = 0; i < GL_FAST_MAX_UNITS; ++i) {
++    if (g_gl_fast_bound_2d[i] == tex) {
++      g_gl_fast_bound_2d[i] = 0;
++      if (g_gl_cur_ctx_tex_bindings)
++        g_gl_cur_ctx_tex_bindings->fast_bound_2d[i] = 0;
++    }
++  }
++}
++static inline void gl_fast_note_bind_2d(GLenum unit, GLuint tex) {
++  const uint32_t idx = gl_fast_unit_idx(unit);
++  if (idx < GL_FAST_MAX_UNITS) {
++    g_gl_fast_bound_2d[idx] = tex;
++    if (g_gl_cur_ctx_tex_bindings)
++      g_gl_cur_ctx_tex_bindings->fast_bound_2d[idx] = tex;
++  }
++}
++static inline void gl_fast_record_tex_param(GLuint tex, GLenum pname, GLint param) {
++  if (tex > 0 && tex < GL_FAST_MAX_TEX && pname >= 0x2800u && pname <= 0x2803u) {
++    GlTexParamCacheEntry &e = g_gl_tex_param_cache[tex];
++    const uint32_t k = (uint32_t)(pname - 0x2800u);
++    if (e.gen != g_gl_fast_tex_gen) {
++      e.gen = g_gl_fast_tex_gen;
++      e.mask = 0;
++    }
++    e.mask |= (uint8_t)(1u << k);
++    e.vals[k] = param;
++  }
++}
++static inline GLuint gl_lookup_bound_tex(GLenum unit, GLenum target) {
++  if (target == 0x0DE1u) {
++    const uint32_t idx = gl_fast_unit_idx(unit);
++    if (idx < GL_FAST_MAX_UNITS) return g_gl_fast_bound_2d[idx];
++  }
++  auto it = g_gl_texture_bindings[unit].find(target);
++  return it != g_gl_texture_bindings[unit].end() ? it->second : 0u;
++}
+ 
+ // Maps fake EGL config handles to host EGLConfig (Android-style chooser)
+ static constexpr uint32_t ARM_EGL_CFGTAB_BASE = 0x10u;
+@@ -13745,9 +13814,21 @@ static void egl_note_bound(uint32_t handle, EGLSurface surf, EGLSurface read) {
+   g_gl_bound_array_buf = b.array;
+   g_gl_bound_elem_buf = b.element;
+   g_gl_bound_vao = b.vao;
+-  const GlTextureBindings &t = g_gl_texture_bindings_by_ctx[handle];
++  if (handle != g_gl_fast_ctx_handle && g_gl_fast_ctx_handle != 0u) {
++    GlTextureBindings &prev = g_gl_texture_bindings_by_ctx[g_gl_fast_ctx_handle];
++    prev.active = g_gl_active_texture;
++    std::memcpy(prev.fast_bound_2d, g_gl_fast_bound_2d, sizeof g_gl_fast_bound_2d);
++  }
++  GlTextureBindings &t = g_gl_texture_bindings_by_ctx[handle];
++  g_gl_cur_ctx_tex_bindings = &t;
+   g_gl_active_texture = t.active;
+   g_gl_texture_bindings = t.units;
++  if (handle != g_gl_fast_ctx_handle) {
++    std::memcpy(g_gl_fast_bound_2d, t.fast_bound_2d, sizeof g_gl_fast_bound_2d);
++    g_gl_fast_ctx_handle = handle;
++  }
++  g_gl_fast_active_valid = false;
++  gl_fast_invalidate_tex_params();
+ }
+ 
+ static void egl_note_bound(uint32_t handle, EGLSurface surf) {
+@@ -13760,6 +13841,8 @@ extern "C" void arm_exec_egl_invalidate_current(void) {
+   g_egl_bound_handle = 0u;
+   g_egl_bound_surf = EGL_NO_SURFACE;
+   g_egl_bound_read_surf = EGL_NO_SURFACE;
++  g_gl_fast_active_valid = false;
++  gl_fast_invalidate_tex_params();
+ }
+ 
+ /* After a host path has restored the guest's binding, record it so the next
+@@ -15409,9 +15492,8 @@ static std::map<GLuint, std::pair<GLsizei, GLsizei>> g_gl_tex_size;
+  * Guest-defined storage keeps its own size and format. */
+ static std::set<GLuint> g_gl_media_owned_tex;
+ static void gl_guest_texture_storage(GLenum target) {
+-  const auto &bindings=g_gl_texture_bindings[g_gl_active_texture];
+-  auto found=bindings.find(target);
+-  if(found!=bindings.end())g_gl_media_owned_tex.erase(found->second);
++  GLuint tex = gl_lookup_bound_tex(g_gl_active_texture, target);
++  if (tex) g_gl_media_owned_tex.erase(tex);
+ }
+ 
+ 
+@@ -16764,10 +16846,7 @@ static void gl_trace_upload(const char *what, uint32_t tgt, uint32_t lvl,
+   if (!lunaria_env("LUNARIA_TRACE_TEX")) return;
+   static int nt = 0;
+   if (nt++ >= 2000) return;
+-  GLuint bound_tex = 0;
+-  auto it = g_gl_texture_bindings[g_gl_active_texture].find((GLenum)tgt);
+-  if (it != g_gl_texture_bindings[g_gl_active_texture].end())
+-    bound_tex = it->second;
++  GLuint bound_tex = gl_lookup_bound_tex(g_gl_active_texture, (GLenum)tgt);
+   const uint32_t pbo = g_gl_bound_bufs[0x88ECu];
+   if (bytes > 4096) bytes = 4096;
+   void *mapped = nullptr;
+@@ -30231,7 +30310,7 @@ static bool svc_lockfree_compute(uint32_t no) {
+                        SVC_STRCMP, SVC_STRNCMP, SVC_STRCASECMP,
+                        SVC_STRNCASECMP, SVC_STRCAT, SVC_STRNCAT,
+                        SVC_STRCHR, SVC_STRRCHR, SVC_STRSTR, SVC_STRCASESTR,
+-                       SVC_STRCSPN, SVC_STRSPN, SVC_STRLCPY,
++                       SVC_STRCSPN, SVC_STRSPN, SVC_STRPBRK, SVC_STRLCPY,
+                        SVC_WCSLEN, SVC_WCSNLEN,
+                        SVC_WMEMCPY, SVC_WMEMMOVE, SVC_WMEMSET,
+                        SVC_WMEMCHR
+@@ -30342,7 +30421,7 @@ static bool svc_lockfree_compute(uint32_t no) {
+ 
+     /* atoi / strto* fall-throughs from the in-guest stubs (odd bases,
+      * long digit runs).  Pure over the guest buffer + out-args. */
+-    for (uint32_t n : {SVC_ATOI, SVC_ATOL, SVC_ATOLL, SVC_STRTOL, SVC_STRTOUL,
++    for (uint32_t n : {SVC_ATOI, SVC_ATOL, SVC_ATOLL, SVC_ATOF, SVC_STRTOL, SVC_STRTOUL,
+                        SVC_STRTOLL, SVC_STRTOULL
+                       })
+       set(n);
+@@ -30425,12 +30504,22 @@ struct SvcFpArgs {
+   uint8_t pos, n, mode;
+ };
+ 
+-typedef bool (*SvcLeafFn)(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret);
+-static bool svc_leaf_strlen(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret);
+-static bool svc_leaf_strcmp(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret);
+-static bool svc_leaf_memcmp(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret);
+-static bool svc_leaf_memset(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret);
+-static bool svc_leaf_memmove(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret);
++typedef bool (*SvcLeafFn)(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_strlen(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_strcmp(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_memcmp(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_memset(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_memmove(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_strpbrk(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static inline bool gl_leaf_diag_disabled(void);
++static bool svc_leaf_gl_tex_parameteri(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_gl_active_texture(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_gl_bind_texture(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_gl_use_program(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_gl_uniform_matrix4fv(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_gl_enable_vaa(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_gl_disable_vaa(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
++static bool svc_leaf_gl_blend_func(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret);
+ 
+ struct SvcInfo {
+   SvcLeafFn leaf;
+@@ -30460,12 +30549,33 @@ static void svc_info_build(void)
+     { SVC_STRLEN, svc_leaf_strlen }, { SVC_STRCMP, svc_leaf_strcmp },
+     { SVC_MEMCMP, svc_leaf_memcmp }, { SVC_MEMSET, svc_leaf_memset },
+     { SVC_MEMCPY, svc_leaf_memmove }, { SVC_MEMMOVE, svc_leaf_memmove },
++    { SVC_STRPBRK, svc_leaf_strpbrk },
+   };
+   for (size_t i = 0; i < sizeof leaves / sizeof leaves[0]; ++i) {
+     SvcInfo *info = &g_svc_info[leaves[i].no];
+     if (info->flags & SVCF_LOCKFREE) info->leaf = leaves[i].fn;
+   }
+ 
++  if (gl_leaf_diag_disabled()) {
++    static const struct {
++      uint32_t no;
++      SvcLeafFn fn;
++    } gl_leaves[] = {
++      { SVC_GL_TexParameteri, svc_leaf_gl_tex_parameteri },
++      { SVC_GL_ActiveTexture, svc_leaf_gl_active_texture },
++      { SVC_GL_BindTexture, svc_leaf_gl_bind_texture },
++      { SVC_GL_UseProgram, svc_leaf_gl_use_program },
++      { SVC_GL_UniformMatrix4fv, svc_leaf_gl_uniform_matrix4fv },
++      { SVC_GL_EnableVertexAttribArray, svc_leaf_gl_enable_vaa },
++      { SVC_GL_DisableVertexAttribArray, svc_leaf_gl_disable_vaa },
++      { SVC_GL_BlendFunc, svc_leaf_gl_blend_func },
++    };
++    for (size_t i = 0; i < sizeof gl_leaves / sizeof gl_leaves[0]; ++i) {
++      if (gl_leaves[i].no < SVC_TRAMP_TOTAL)
++        g_svc_info[gl_leaves[i].no].leaf = gl_leaves[i].fn;
++    }
++  }
++
+   /* The hook chain at the top of Arm64Callbacks::CallSVC.  A hook added
+    * there must be listed here, or it is never reached. */
+   for (uint32_t no : {
+@@ -31677,17 +31787,17 @@ static int posix_timer_create(ArmExecCtx &ctx,int clock,GuestVA event,GuestVA ou
+  * svc_leaf_fn() is empty for any number whose handler needs the execution lock
+  * (svc_lockfree() is where the diagnostics that need it switch that off), so
+  * the general path stays authoritative whenever a trace is armed. */
+-static bool svc_leaf_strlen(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret)
++static bool svc_leaf_strlen(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
+ {
+   *ret = (uint32_t)guest_strlen_mapped(*ctx, (GuestVA)a[0]);
+   return true;
+ }
+-static bool svc_leaf_strcmp(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret)
++static bool svc_leaf_strcmp(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
+ {
+   *ret = (uint32_t)guest_strcmp_mapped(*ctx, (GuestVA)a[0], (GuestVA)a[1]);
+   return true;
+ }
+-static bool svc_leaf_memcmp(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret)
++static bool svc_leaf_memcmp(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
+ {
+   /* try_ptr, so an unmapped operand is not compared against the shared
+    * scratch page, which would answer "equal" for garbage. */
+@@ -31698,7 +31808,7 @@ static bool svc_leaf_memcmp(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret)
+   *ret = (!p || !q) ? (p == q ? 0u : 1u) : (uint32_t)memcmp(p, q, n);
+   return true;
+ }
+-static bool svc_leaf_memset(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret)
++static bool svc_leaf_memset(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
+ {
+   *ret = a[0];
+   const size_t n = (size_t)a[2];
+@@ -31712,7 +31822,7 @@ static bool svc_leaf_memset(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret)
+   memset(ctx->mem.ptr((uint32_t)a[0]), (int)(a[1] & 0xFF), n);
+   return true;
+ }
+-static bool svc_leaf_memmove(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret)
++static bool svc_leaf_memmove(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
+ {
+   *ret = a[0];
+   const size_t n = (size_t)a[2];
+@@ -31727,6 +31837,162 @@ static bool svc_leaf_memmove(ArmExecCtx *ctx, const uint64_t a[3], uint64_t *ret
+   memmove(ctx->mem.ptr((uint32_t)a[0]), ctx->mem.ptr((uint32_t)a[1]), n);
+   return true;
+ }
++static bool svc_leaf_strpbrk(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
++{
++  const GuestVA s1va = ctx->is_arm64 ? (GuestVA)a[0] : (GuestVA)(uint32_t)a[0];
++  const GuestVA s2va = ctx->is_arm64 ? (GuestVA)a[1] : (GuestVA)(uint32_t)a[1];
++  if (!s1va || !s2va) {
++    *ret = 0;
++    return true;
++  }
++  const char *p1 = (const char *)ctx->mem.try_ptr(s1va, 1);
++  const char *p2 = (const char *)ctx->mem.try_ptr(s2va, 1);
++  if (!p1 || !p2) return false;
++  const size_t span1 = guest_string_span(*ctx, s1va);
++  const size_t span2 = guest_string_span(*ctx, s2va);
++  if (!span1 || !span2 || strnlen(p1, span1) == span1 || strnlen(p2, span2) == span2)
++    return false;
++  const char *p = strpbrk(p1, p2);
++  *ret = p ? (uint64_t)(s1va + (uint64_t)(p - p1)) : 0ull;
++  return true;
++}
++
++static inline bool gl_leaf_on_owner_thread(void)
++{
++  return !g_a64_is_worker &&
++         g_egl_bound_handle != 0u &&
++         (g_a64_is_pump || g_slice_depth == 0 ||
++          !g_a64_pump_started.load(std::memory_order_acquire));
++}
++static inline bool gl_leaf_diag_disabled(void)
++{
++  static const bool ok =
++    !lunaria_env("LUNARIA_TRACE_SVC") &&
++    !lunaria_env("LUNARIA_TRACE_SVC_RET") &&
++    !lunaria_env("LUNARIA_SVC_HISTO") &&
++    !lunaria_env("LUNARIA_TRACE_GLCALLER") &&
++    !lunaria_env("LUNARIA_TRACE_TEX") &&
++    !lunaria_env("LUNARIA_TRACE_GLDRAW") &&
++    !lunaria_env("LUNARIA_TRACE_MATRIX") &&
++    !lunaria_env("LUNARIA_TRACE_CAM") &&
++    !lunaria_env("LUNARIA_DUMP_SHADERS") &&
++    !lunaria_env("LUNARIA_GL_RESTORE_TEX") &&
++    !lunaria_env("LUNARIA_TRACE_EGL") &&
++    !lunaria_env("LUNARIA_TRACE_MEDIA_DRAW");
++  return ok;
++}
++static bool svc_leaf_gl_tex_parameteri(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
++{
++  if (!ctx->is_arm64 || !gl_leaf_on_owner_thread() || !gl_leaf_diag_disabled() ||
++      (GLenum)a[0] != 0x0DE1u || !pfn_glTexParameteri || !g_gl_cur_ctx_tex_bindings)
++    return false;
++  const GLenum pname = (GLenum)a[1];
++  const GLint param = (GLint)a[2];
++  const uint32_t idx = gl_fast_unit_idx(g_gl_active_texture);
++  if (idx < GL_FAST_MAX_UNITS && pname >= 0x2800u && pname <= 0x2803u) {
++    const GLuint tex = g_gl_fast_bound_2d[idx];
++    if (tex > 0 && tex < GL_FAST_MAX_TEX) {
++      GlTexParamCacheEntry &e = g_gl_tex_param_cache[tex];
++      const uint32_t k = (uint32_t)(pname - 0x2800u);
++      const uint8_t bit = (uint8_t)(1u << k);
++      if (e.gen == g_gl_fast_tex_gen && (e.mask & bit) && e.vals[k] == param) {
++        *ret = 0;
++        return true;
++      }
++      if (e.gen != g_gl_fast_tex_gen) {
++        e.gen = g_gl_fast_tex_gen;
++        e.mask = 0;
++      }
++      e.mask |= bit;
++      e.vals[k] = param;
++    }
++  }
++  pfn_glTexParameteri(0x0DE1u, pname, param);
++  *ret = 0;
++  return true;
++}
++static bool svc_leaf_gl_active_texture(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
++{
++  if (!ctx->is_arm64 || !gl_leaf_on_owner_thread() || !gl_leaf_diag_disabled() ||
++      g_guest_egl_swap_count <= 2 || !pfn_glActiveTexture || !g_gl_cur_ctx_tex_bindings)
++    return false;
++  const GLenum unit = (GLenum)a[0];
++  if (g_gl_fast_active_valid && g_gl_active_texture == unit) {
++    *ret = 0;
++    return true;
++  }
++  g_gl_active_texture = unit;
++  g_gl_fast_active_valid = true;
++  g_gl_cur_ctx_tex_bindings->active = unit;
++  pfn_glActiveTexture(unit);
++  *ret = 0;
++  return true;
++}
++static bool svc_leaf_gl_bind_texture(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
++{
++  if (!ctx->is_arm64 || !gl_leaf_on_owner_thread() || !gl_leaf_diag_disabled() ||
++      g_guest_egl_swap_count <= 2 || (GLenum)a[0] != 0x0DE1u ||
++      !g_gl_external_backing.empty() || !pfn_glBindTexture || !g_gl_cur_ctx_tex_bindings)
++    return false;
++  const uint32_t idx = gl_fast_unit_idx(g_gl_active_texture);
++  if (idx >= GL_FAST_MAX_UNITS) return false;
++  const GLuint tex = (GLuint)a[1];
++  g_gl_fast_bound_2d[idx] = tex;
++  g_gl_cur_ctx_tex_bindings->fast_bound_2d[idx] = tex;
++  pfn_glBindTexture(0x0DE1u, tex);
++  *ret = 0;
++  return true;
++}
++static bool svc_leaf_gl_use_program(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
++{
++  if (!ctx->is_arm64 || !gl_leaf_on_owner_thread() || !gl_leaf_diag_disabled() ||
++      !pfn_glUseProgram)
++    return false;
++  pfn_glUseProgram((GLuint)a[0]);
++  *ret = 0;
++  return true;
++}
++static bool svc_leaf_gl_uniform_matrix4fv(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
++{
++  if (!ctx->is_arm64 || !gl_leaf_on_owner_thread() || !gl_leaf_diag_disabled() ||
++      !pfn_glUniformMatrix4fv || !a[3])
++    return false;
++  const GLsizei count = (GLsizei)a[1];
++  if (count <= 0 || count > 256) return false;
++  const GLfloat *m = (const GLfloat *)ctx->mem.try_ptr(
++    (GuestVA)a[3], (size_t)count * 16u * sizeof(GLfloat));
++  if (!m) return false;
++  pfn_glUniformMatrix4fv((GLint)a[0], count, (GLboolean)a[2], m);
++  *ret = 0;
++  return true;
++}
++static bool svc_leaf_gl_enable_vaa(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
++{
++  if (!ctx->is_arm64 || !gl_leaf_on_owner_thread() || !gl_leaf_diag_disabled() ||
++      !pfn_glEnableVertexAttribArray)
++    return false;
++  pfn_glEnableVertexAttribArray((GLuint)a[0]);
++  *ret = 0;
++  return true;
++}
++static bool svc_leaf_gl_disable_vaa(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
++{
++  if (!ctx->is_arm64 || !gl_leaf_on_owner_thread() || !gl_leaf_diag_disabled() ||
++      !pfn_glDisableVertexAttribArray)
++    return false;
++  pfn_glDisableVertexAttribArray((GLuint)a[0]);
++  *ret = 0;
++  return true;
++}
++static bool svc_leaf_gl_blend_func(ArmExecCtx *ctx, const uint64_t a[4], uint64_t *ret)
++{
++  if (!ctx->is_arm64 || !gl_leaf_on_owner_thread() || !gl_leaf_diag_disabled() ||
++      !pfn_glBlendFunc)
++    return false;
++  pfn_glBlendFunc((GLenum)a[0], (GLenum)a[1]);
++  *ret = 0;
++  return true;
++}
+ 
+ static SvcLeafFn svc_leaf_fn(uint32_t svc_no)
+ {
+@@ -38913,7 +39179,7 @@ __attribute__((noinline)) static void dispatch_svc_general(ArmExecCtx &ctx, uint
+     break;
+   }
+   case SVC_STRLEN: {
+-    const uint64_t a[3] = { argp(0), argp(1), argp(2) };
++    const uint64_t a[4] = { argp(0), argp(1), argp(2), 0 };
+     uint64_t v;
+     (void)svc_leaf_strlen(&ctx, a, &v);
+     ret32((GuestVA)v);
+@@ -38959,7 +39225,7 @@ __attribute__((noinline)) static void dispatch_svc_general(ArmExecCtx &ctx, uint
+     break;
+   }
+   case SVC_STRCMP: {
+-    const uint64_t a[3] = { argp(0), argp(1), argp(2) };
++    const uint64_t a[4] = { argp(0), argp(1), argp(2), 0 };
+     uint64_t v;
+     (void)svc_leaf_strcmp(&ctx, a, &v);
+     ret32((GuestVA)v);
+@@ -41461,6 +41727,7 @@ aaudio_write_retry:
+         gl_restore_texture_units();
+       }
+       arm_lock_relock(swap_depth);
++      g_gl_fast_active_valid = false;
+     }
+     if (ok) egl_on_swap_complete();
+     {
+@@ -42329,6 +42596,7 @@ aaudio_write_retry:
+ 
+   case SVC_GL_GenTextures:
+     if (pfn_glGenTextures && r1) pfn_glGenTextures((GLsizei)r0,(GLuint*)ctx.mem.ptr(r1));
++    gl_fast_invalidate_tex_params();
+     break;
+   case SVC_GL_BindTexture: {
+     GLenum guest_tgt = (GLenum)r0;
+@@ -42350,6 +42618,8 @@ aaudio_write_retry:
+     g_gl_texture_bindings[g_gl_active_texture][guest_tgt] = (GLuint)r1;
+     if (guest_tgt != host_tgt)
+       g_gl_texture_bindings[g_gl_active_texture][host_tgt] = (GLuint)r1;
++    if (host_tgt == 0x0DE1u)
++      gl_fast_note_bind_2d(g_gl_active_texture, host_tex);
+     auto &ctx_units = g_gl_texture_bindings_by_ctx[g_egl_bound_handle].units;
+     ctx_units[g_gl_active_texture][guest_tgt] = (GLuint)r1;
+     if (guest_tgt != host_tgt)
+@@ -42407,6 +42677,7 @@ aaudio_write_retry:
+   }
+   case SVC_GL_ActiveTexture:
+     g_gl_active_texture = (GLenum)r0;
++    g_gl_fast_active_valid = true;
+     g_gl_texture_bindings_by_ctx[g_egl_bound_handle].active = g_gl_active_texture;
+     if (pfn_glActiveTexture) pfn_glActiveTexture((GLenum)r0);
+     if (g_guest_egl_swap_count <= 2 && g_current_tid >= 40) {
+@@ -42425,6 +42696,7 @@ aaudio_write_retry:
+     if (pfn_glDeleteTextures && r1) {
+       for (uint32_t i = 0; i < r0; ++i) {
+         GLuint guest = ctx.mem.read32(r1 + i * 4u);
++        gl_fast_invalidate_tex_one(guest);
+         g_gl_media_owned_tex.erase(guest);
+         auto external = g_gl_external_backing.find(guest);
+         if (external != g_gl_external_backing.end()) {
+@@ -42448,16 +42720,16 @@ aaudio_write_retry:
+      * A8 atlas is an R8 texture with SWIZZLE_A = RED behind it, and a
+      * dropped swizzle turns every glyph into full coverage. */
+     if (lunaria_env("LUNARIA_TRACE_TEX") && r1 >= 0x8E42u && r1 <= 0x8E45u) {
+-      GLuint bound_tex = 0;
+-      auto it = g_gl_texture_bindings[g_gl_active_texture].find((GLenum)r0);
+-      if (it != g_gl_texture_bindings[g_gl_active_texture].end())
+-        bound_tex = it->second;
++      GLuint bound_tex = gl_lookup_bound_tex(g_gl_active_texture, (GLenum)r0);
+       fprintf(stderr, "[tex] swizzle tex=%u tgt=0x%" PRIx64 " %s=0x%" PRIx64 "\n", bound_tex,
+               r0,
+               r1 == 0x8E42u ? "R" : r1 == 0x8E43u ? "G"
+               : r1 == 0x8E44u ? "B" : "A",
+               r2);
+     }
++    if ((GLenum)r0 == 0x0DE1u)
++      gl_fast_record_tex_param(gl_lookup_bound_tex(g_gl_active_texture, 0x0DE1u),
++                               (GLenum)r1, (GLint)r2);
+     if (pfn_glTexParameteri)
+       pfn_glTexParameteri(gl_host_tex_target((GLenum)r0), (GLenum)r1, (GLint)r2);
+     break;
+@@ -42703,10 +42975,7 @@ aaudio_write_retry:
+         pva = ctx.mem.read32(regs[13]+16);
+       }
+       if (r1 == 0) {
+-        GLuint bound_tex = 0;
+-        auto it = g_gl_texture_bindings[g_gl_active_texture].find((GLenum)r0);
+-        if (it != g_gl_texture_bindings[g_gl_active_texture].end())
+-          bound_tex = it->second;
++        GLuint bound_tex = gl_lookup_bound_tex(g_gl_active_texture, (GLenum)r0);
+         if (bound_tex)
+           g_gl_tex_size[bound_tex] = {(GLsizei)r3, h};
+       }
+@@ -43765,9 +44034,13 @@ aaudio_write_retry:
+     if (pfn_glBlendFunc) pfn_glBlendFunc((GLenum)r0,(GLenum)r1);
+     break;
+   case SVC_GL_TexParameterf:
++    if ((GLenum)r0 == 0x0DE1u)
++      gl_fast_invalidate_tex_param_one(gl_lookup_bound_tex(g_gl_active_texture, 0x0DE1u));
+     if (pfn_glTexParameterf) pfn_glTexParameterf((GLenum)r0,(GLenum)r1,rf(r2));
+     break;
+   case SVC_GL_TexParameterfv: {
++    if ((GLenum)r0 == 0x0DE1u)
++      gl_fast_invalidate_tex_param_one(gl_lookup_bound_tex(g_gl_active_texture, 0x0DE1u));
+     // glTexParameterfv(target,pname, const GLfloat *params[r2]).
+     GLfloat params[4] = {0,0,0,0};
+     if (r2) for (int i = 0; i < 4; ++i) {
+@@ -51518,10 +51791,7 @@ fputws_done:
+     // (target, levels, internalformat, width, height).
+     uint32_t h = ctx.is_arm64 ? regs[4]
+                  : ctx.mem.read32(regs[13]);
+-    GLuint bound_tex = 0;
+-    auto it = g_gl_texture_bindings[g_gl_active_texture].find((GLenum)r0);
+-    if (it != g_gl_texture_bindings[g_gl_active_texture].end())
+-      bound_tex = it->second;
++    GLuint bound_tex = gl_lookup_bound_tex(g_gl_active_texture, (GLenum)r0);
+     if (bound_tex)
+       g_gl_tex_size[bound_tex] = {(GLsizei)r3, (GLsizei)h};
+     static int n_texstorage = 0;
+@@ -54648,7 +54918,7 @@ fputws_done:
+ 
+ 
+   case SVC_MEMCMP: {
+-    const uint64_t a[3] = { argp(0), argp(1), argp(2) };
++    const uint64_t a[4] = { argp(0), argp(1), argp(2), 0 };
+     uint64_t v;
+     (void)svc_leaf_memcmp(&ctx, a, &v);
+     ret32((GuestVA)v);
+@@ -63527,7 +63797,7 @@ public:
+         leaf && !(g_current_tid == 0 &&
+                   g_main_pending_signals.load(std::memory_order_relaxed))) {
+       auto &r = jit->Regs();
+-      const uint64_t a[3] = { r[0], r[1], r[2] };
++      const uint64_t a[4] = { r[0], r[1], r[2], r[3] };
+       uint64_t ret;
+       if (leaf(ctx, a, &ret)) {
+         r[0] = (uint32_t)ret;
+@@ -67549,7 +67819,7 @@ after_run_loop:;
+ 
+ // Public API.
+ extern "C" int arm_elf_is_arm32(const char *path) {
+-  int fd=open(path,O_RDONLY);
++  int fd=luna_file_open(path,O_RDONLY,0);
+   if(fd<0) return 0;
+   unsigned char ident[EI_NIDENT];
+   uint16_t mach=0;
+@@ -70539,8 +70809,8 @@ public:
+   void CallSVC(uint32_t svc_no) override {
+     if (!jit64) return;
+     if (SvcLeafFn leaf = svc_leaf_fn(svc_no)) {
+-      const uint64_t a[3] = { jit64->GetRegister(0), jit64->GetRegister(1),
+-                              jit64->GetRegister(2)
++      const uint64_t a[4] = { jit64->GetRegister(0), jit64->GetRegister(1),
++                              jit64->GetRegister(2), jit64->GetRegister(3)
+                             };
+       uint64_t ret;
+       if (leaf(ctx, a, &ret)) {
+diff --git a/src/dvm/dvm_android_ui.h b/src/dvm/dvm_android_ui.h
+index f2298c4..5e565ec 100644
+--- a/src/dvm/dvm_android_ui.h
++++ b/src/dvm/dvm_android_ui.h
+@@ -17880,6 +17880,10 @@ static bool widget_on_layout(struct dvm *vm, dvm_ref self,
+   RETV();
+ }
+ 
++static bool g_ui_emit_has_visible_overlay;
++static bool g_ui_emit_has_fullscreen_surface;
++static int  g_ui_emit_win_w, g_ui_emit_win_h;
++
+ static void ui_emit_view_inner(struct dvm *vm, struct ui_buf *b, struct ui_buf *css,
+                                dvm_ref view, int parent_orientation, unsigned depth)
+ {
+@@ -17893,6 +17897,9 @@ static void ui_emit_view_inner(struct dvm *vm, struct ui_buf *b, struct ui_buf *
+   const char *raster=ui_capture_custom_view(vm,view);
+   if (dvm_exception(vm)) return;
+   if (raster) ui_captured_add(vm, view, raster, n);
++  const bool is_surface = ui_is_a(vm, view, "android/view/SurfaceView") ||
++                          ui_is_a(vm, view, "android/app/NativeActivity$NativeContentView");
++  const bool is_view_group = ui_is_a(vm, view, "android/view/ViewGroup");
+   const char *simple = ui_class_simple_name(vm, view);
+   const bool is_compound = ui_is_a(vm, view, "android/widget/CompoundButton");
+   const bool is_scroll = ui_is_a(vm, view, "android/widget/ScrollView") ||
+@@ -18012,19 +18019,29 @@ static void ui_emit_view_inner(struct dvm *vm, struct ui_buf *b, struct ui_buf *
+    * window's surface for native code (Window.takeSurface), so the app's frames
+    * are the window and its windowBackground is never visible. */
+   ui_printf(b, "<div id=\"v%u\" class=\"w%s %s%s%s\">", (unsigned)view,
+-            ui_is_a(vm, view, "android/view/SurfaceView") ||
+-            ui_is_a(vm, view, "android/app/NativeActivity$NativeContentView")
+-              ? " lunaria-surface-hole" : "",
++            is_surface ? " lunaria-surface-hole" : "",
+             simple, is_webview ? " lunaria-webview lunaria-touchview" : " lunaria-touchview",
+             ui_is_a(vm, view, "android/widget/NumberPicker") ? " lunaria-gestureview" : "");
+   /* A custom child/foreground dispatcher owns painter order within the
+    * subtree. Its capture already contains the children; emitting them again
+    * would put them over Canvas content the app painted after drawChild().
+    * Groups with ordinary dispatch retain independent child elements. */
+-  if (raster && (!ui_is_a(vm, view, "android/view/ViewGroup") || ui_capture_draws_children(vm,view))) {
++  if (raster && (!is_view_group || ui_capture_draws_children(vm,view))) {
++    if (visibility == 0 && !is_surface && n->w > 0 && n->h > 0)
++      g_ui_emit_has_visible_overlay = true;
+     ui_puts(b,"</div>");
+     return;
+   }
++  if (visibility == 0) {
++    if (is_surface) {
++      if (n->w > 0 && n->h > 0 && g_ui_emit_win_w > 0 && g_ui_emit_win_h > 0 &&
++          n->w >= g_ui_emit_win_w && n->h >= g_ui_emit_win_h)
++        g_ui_emit_has_fullscreen_surface = true;
++    } else if (!is_view_group || raster != NULL || is_webview || (text && *text)) {
++      if (n->w > 0 && n->h > 0)
++        g_ui_emit_has_visible_overlay = true;
++    }
++  }
+   if (is_compound) {
+     const bool checked = ui_int(vm, view, "checked") != 0;
+     ui_printf(b, "<div id=\"v%ub\" class=\"cbox%s\"></div>", (unsigned)view,
+@@ -18411,6 +18428,8 @@ static void ui_emit_window_box(struct dvm *vm, struct ui_buf *css, dvm_ref windo
+   }
+   ui_printf(css, "#win%u{left:%dpx;top:%dpx;width:%dpx;height:%dpx;%s}",
+             (unsigned)window, left, top, win_w, win_h, window_bg);
++  g_ui_emit_win_w = win_w;
++  g_ui_emit_win_h = win_h;
+ }
+ 
+ /* The sheet is fixed: everything that varies about a view is written inline,
+@@ -18589,6 +18608,10 @@ static void ui_rebuild(struct dvm *vm)
+   ui_captured_clear(vm);
+   struct ui_buf b = { 0 }, css = { 0 };
+   g_ui_building = true;
++  g_ui_emit_has_visible_overlay = false;
++  g_ui_emit_has_fullscreen_surface = false;
++  g_ui_emit_win_w = 0;
++  g_ui_emit_win_h = 0;
+   /* What this rebuild repaints; what changes while it runs is the next one's. */
+   g_ui_frame_damage = g_ui_damage;
+   g_ui_damage = (struct ui_damage) {
+@@ -18614,11 +18637,17 @@ static void ui_rebuild(struct dvm *vm)
+    * That is Cross Worlds' account-link screen: the × is the game's, the
+    * scrim was ours, and the title could not be got past. */
+   bool dim = false;
+-  for (int i = 0; i < g_ui_nwindows; ++i)
+-    if (ui_window_dims(vm, g_ui_windows[i]) &&
+-        ui_presented_window_content(vm, g_ui_windows[i]))
+-      dim = true;
+-  if (dim) ui_puts(&b, "<div id=\"scrim\" class=\"scrim\"></div>");
++  bool any_floating = false;
++  for (int i = 0; i < g_ui_nwindows; ++i) {
++    if (ui_presented_window_content(vm, g_ui_windows[i])) {
++      if (ui_window_dims(vm, g_ui_windows[i])) dim = true;
++      if (ui_window_floating(vm, g_ui_windows[i])) any_floating = true;
++    }
++  }
++  if (dim) {
++    any_floating = true;
++    ui_puts(&b, "<div id=\"scrim\" class=\"scrim\"></div>");
++  }
+   for (int i = 0; i < g_ui_nwindows; ++i) {
+     dvm_ref content = ui_presented_window_content(vm, g_ui_windows[i]);
+     if (!content) continue;
+@@ -18664,7 +18693,20 @@ static void ui_rebuild(struct dvm *vm)
+                         "/tmp/lunaria-ui.html\n", b.len, css.len);
+       }
+     }
+-    luna_overlay_set_document(b.p, css.p);
++    if (!dvm__env("LUNARIA_FORCE_OVERLAY") &&
++        drawable == 1 &&
++        g_ui_emit_has_fullscreen_surface &&
++        !g_ui_emit_has_visible_overlay &&
++        !any_floating) {
++      static bool logged_suppress = false;
++      if (!logged_suppress) {
++        logged_suppress = true;
++        fprintf(stderr, "[ui] pure fullscreen SurfaceView — suppressing empty overlay document\n");
++      }
++      luna_overlay_set_document(NULL, NULL);
++    } else {
++      luna_overlay_set_document(b.p, css.p);
++    }
+   }
+   free(b.p);
+   free(css.p);
+diff --git a/src/loader.c b/src/loader.c
+index 2a626c1..48f07d0 100644
+--- a/src/loader.c
++++ b/src/loader.c
+@@ -117,10 +117,16 @@ static int elf_vaddr_to_offset(const Elf64_Phdr *ph, size_t n,
+   return 0;
+ }
+ 
++static bool loader_file_exists(const char *path)
++{
++  luna_file_info st;
++  return luna_file_infoat(LUNA_AT_FDCWD, path, &st, 0) == 0;
++}
++
+ static size_t elf_read_needed(const char *path,
+                               char names[][LUNA_GUEST_NAME_MAX + 1], size_t cap)
+ {
+-  FILE *f = fopen(path, "rb");
++  FILE *f = luna_file_fopen(path, "rb");
+   Elf64_Ehdr eh = {0};
+   Elf64_Phdr *ph = NULL;
+   size_t count = 0;
+@@ -207,7 +213,7 @@ static size_t elf_read_needed(const char *path,
+   free(dyn);
+ out:
+   free(ph);
+-  if (f) fclose(f);
++  if (f) luna_file_fclose(f);
+   return count;
+ }
+ 
+@@ -266,7 +272,6 @@ static void a64_preload_platform_libs(void)
+     warnx("failed to map the Android ELF interpreter");
+   const char *sys = a64_syslib_dir();
+   char libpath[PATH_MAX];
+-  struct stat stbuf;
+ 
+   if (!sys) return;
+ 
+@@ -286,7 +291,7 @@ static void a64_preload_platform_libs(void)
+     if (!(off && !strcmp(off, "0")) &&
+         (size_t)snprintf(libpath, sizeof libpath,
+                          "%s/liblunaria_guest.so", sys) < sizeof libpath &&
+-        stat(libpath, &stbuf) == 0 && arm64_elf_is_arm64(libpath)) {
++        loader_file_exists(libpath) && arm64_elf_is_arm64(libpath)) {
+       printf("preloading arm64 guest libc: %s\n", libpath);
+       if (arm64_exec_load_library(libpath, 0) < 0)
+         warnx("failed to load guest libc %s", libpath);
+@@ -294,10 +299,10 @@ static void a64_preload_platform_libs(void)
+   }
+ 
+   /* The platform libraries a process reads out of /proc/self/maps and the ELF files on disk
+-   * (the dynamic linker's front end libdl, liblog, libstdc++): present, with their real
+-   * code, when the platform's own images were installed beside the runtime. */
++   * (plus libm.so and libz.so so System.loadLibrary math/zlib runs inside guest code): present,
++   * with their real code, when the platform's own images were installed beside the runtime. */
+   {
+-    static const char *const platform[] = {"libdl.so", "liblog.so", "libstdc++.so", NULL};
++    static const char *const platform[] = {"libm.so", "libz.so", "libdl.so", "liblog.so", "libstdc++.so", NULL};
+     for (const char *const *lib = platform; *lib; ++lib) {
+       if (a64_platform_image_path(libpath, sizeof libpath, sys, *lib)) {
+         printf("preloading arm64 platform image: %s\n", libpath);
+@@ -317,14 +322,14 @@ static void a64_preload_platform_libs(void)
+        * mapped as the zygote has it, not run. */
+       if ((size_t)snprintf(libpath, sizeof libpath, "%s/android/apex/com.android.art/lib64/%s", sys, *img) <
+             sizeof libpath &&
+-          stat(libpath, &stbuf) == 0 && arm64_elf_is_arm64(libpath)) {
++          loader_file_exists(libpath) && arm64_elf_is_arm64(libpath)) {
+         printf("mapping arm64 runtime image: %s\n", libpath);
+         if (arm64_exec_map_image(libpath) < 0)
+           warnx("failed to map runtime image %s", libpath);
+         continue;
+       }
+       if ((size_t)snprintf(libpath, sizeof libpath, "%s/%s", sys, *img) < sizeof libpath &&
+-          stat(libpath, &stbuf) == 0 && arm64_elf_is_arm64(libpath)) {
++          loader_file_exists(libpath) && arm64_elf_is_arm64(libpath)) {
+         printf("preloading arm64 ART image: %s\n", libpath);
+         if (arm64_exec_load_library(libpath, 0) < 0)
+           warnx("failed to load ART image %s", libpath);
+@@ -337,14 +342,14 @@ static bool elf_matches(const char *path, bool elf64)
+ {
+   unsigned char ident[EI_NIDENT];
+   uint16_t type, machine;
+-  FILE *f = fopen(path, "rb");
++  FILE *f = luna_file_fopen(path, "rb");
+   if (!f) return false;
+   bool ok = fread(ident, sizeof ident, 1, f) == 1 &&
+             fread(&type, sizeof type, 1, f) == 1 && fread(&machine, sizeof machine, 1, f) == 1 &&
+             !memcmp(ident, ELFMAG, SELFMAG) && ident[EI_DATA] == ELFDATA2LSB &&
+             ident[EI_CLASS] == (elf64 ? ELFCLASS64 : ELFCLASS32) &&
+             machine == (elf64 ? EM_AARCH64 : EM_ARM);
+-  fclose(f);
++  luna_file_fclose(f);
+   return ok;
+ }
+ 
+@@ -358,7 +363,6 @@ static bool elf_preload_needed(const char *path, const char *dir,
+      * through the runtime and its stateless exports use the preloaded image. */
+     if (elf64 && !strcmp(needed[i], "libc.so")) continue;
+     char dep_path[PATH_MAX];
+-    struct stat st;
+     if (elf_dep_seen(needed[i], seen, *seen_n)) continue;
+     if (*seen_n < 128) {
+       memcpy(seen[*seen_n], needed[i], LUNA_GUEST_NAME_MAX + 1);
+@@ -372,7 +376,7 @@ static bool elf_preload_needed(const char *path, const char *dir,
+     }
+     memcpy(dep_path, dir, dir_len);
+     memcpy(dep_path + dir_len, needed[i], name_len + 1);
+-    if (stat(dep_path, &st) != 0 || !elf_matches(dep_path, elf64)) {
++    if (!loader_file_exists(dep_path) || !elf_matches(dep_path, elf64)) {
+       /* Not beside the APK's libraries.  Before handing it to the SVC
+        * bridge, look for the real thing among the platform libraries. */
+       const char *sys = elf64 ? a64_syslib_dir() : NULL;
+@@ -3092,7 +3096,6 @@ main(int argc, const char *argv[])
+       char dir[4096], libpath[4096];
+       char dep_seen[128][LUNA_GUEST_NAME_MAX + 1] = {{0}};
+       size_t dep_seen_n = 0;
+-      struct stat stbuf;
+       snprintf(dir, sizeof(dir), "%s", argv[1]);
+       char *slash = strrchr(dir, '/');
+       if (slash) *(slash + 1) = '\0';
+@@ -3116,7 +3119,7 @@ main(int argc, const char *argv[])
+        * the same names to bionic, producing two incompatible pthread
+        * implementations in one process. */
+       snprintf(libpath, sizeof(libpath), "%s%s", dir, "libc++_shared.so");
+-      if (stat(libpath, &stbuf) == 0 && arm64_elf_is_arm64(libpath)) {
++      if (loader_file_exists(libpath) && arm64_elf_is_arm64(libpath)) {
+         a64_preload_needed(libpath, dir, dep_seen, &dep_seen_n);
+         printf("preloading arm64 libc++_shared after dependencies: %s\n",
+                libpath);
+@@ -3128,7 +3131,7 @@ main(int argc, const char *argv[])
+       };
+       for (int k = 0; unity_deps[k]; k++) {
+         snprintf(libpath, sizeof(libpath), "%s%s", dir, unity_deps[k]);
+-        if (stat(libpath, &stbuf) == 0 && arm64_elf_is_arm64(libpath)) {
++        if (loader_file_exists(libpath) && arm64_elf_is_arm64(libpath)) {
+           printf("preloading arm64 dep: %s\n", libpath);
+           arm64_exec_load_library(libpath, 0);
+         }
+@@ -3139,7 +3142,7 @@ main(int argc, const char *argv[])
+       };
+       for (int k = 0; ue_deps[k]; k++) {
+         snprintf(libpath, sizeof(libpath), "%s%s", dir, ue_deps[k]);
+-        if (stat(libpath, &stbuf) == 0 && arm64_elf_is_arm64(libpath)) {
++        if (loader_file_exists(libpath) && arm64_elf_is_arm64(libpath)) {
+           printf("preloading arm64 dep: %s\n", libpath);
+           arm64_exec_load_library(libpath, 0);
+         }
+@@ -3200,7 +3203,6 @@ main(int argc, const char *argv[])
+     /* 依存ライブラリを引数より同一ディレクトリから探してロードする */
+     {
+       char dir[4096], libpath[4096];
+-      struct stat stbuf;
+       snprintf(dir, sizeof(dir), "%s", argv[1]);
+       /* dirname相当 (末尾スラッシュまで) */
+       char *slash = strrchr(dir, '/');
+@@ -3213,7 +3215,7 @@ main(int argc, const char *argv[])
+       };
+       for (int k = 0; mono_candidates[k]; k++) {
+         snprintf(libpath, sizeof(libpath), "%s%s", dir, mono_candidates[k]);
+-        if (stat(libpath, &stbuf) == 0 && arm_elf_is_arm32(libpath)) {
++        if (loader_file_exists(libpath) && arm_elf_is_arm32(libpath)) {
+           printf("preloading mono: %s at base 0x20000000\n", libpath);
+           arm_exec_load_library(libpath, 0x20000000u);
+           break;
+@@ -3225,14 +3227,14 @@ main(int argc, const char *argv[])
+ 
+       /* libc++_shared.so -> libil2cpp.so の順 (IL2CPP ゲーム対応) */
+       snprintf(libpath, sizeof(libpath), "%s%s", dir, "libc++_shared.so");
+-      if (stat(libpath, &stbuf) == 0 && arm_elf_is_arm32(libpath)) {
++      if (loader_file_exists(libpath) && arm_elf_is_arm32(libpath)) {
+         printf("preloading libc++_shared: %s\n", libpath);
+         arm_exec_load_library(libpath, 0);
+       }
+ 
+       /* libil2cpp.so: libunity.so より先にシンボルテーブルへ登録 */
+       snprintf(libpath, sizeof(libpath), "%s%s", dir, "libil2cpp.so");
+-      if (stat(libpath, &stbuf) == 0 && arm_elf_is_arm32(libpath)) {
++      if (loader_file_exists(libpath) && arm_elf_is_arm32(libpath)) {
+         printf("preloading il2cpp: %s\n", libpath);
+         arm_exec_load_library(libpath, 0);
+       }
+@@ -3240,7 +3242,7 @@ main(int argc, const char *argv[])
+       /* libswappywrapper.so (Android Frame Pacing): libunity.so が SwappyGL_* を
+        * 呼ぶため、先にロードして PLT を解決しておかないと NULL 呼び出しになる */
+       snprintf(libpath, sizeof(libpath), "%s%s", dir, "libswappywrapper.so");
+-      if (stat(libpath, &stbuf) == 0 && arm_elf_is_arm32(libpath)) {
++      if (loader_file_exists(libpath) && arm_elf_is_arm32(libpath)) {
+         printf("preloading swappywrapper: %s\n", libpath);
+         arm_exec_load_library(libpath, 0);
+       }
+@@ -3252,7 +3254,7 @@ main(int argc, const char *argv[])
+       };
+       for (int k = 0; ue4_deps[k]; k++) {
+         snprintf(libpath, sizeof(libpath), "%s%s", dir, ue4_deps[k]);
+-        if (stat(libpath, &stbuf) == 0 && arm_elf_is_arm32(libpath)) {
++        if (loader_file_exists(libpath) && arm_elf_is_arm32(libpath)) {
+           printf("preloading UE4 dep: %s\n", libpath);
+           arm_exec_load_library(libpath, 0);
+         }
+@@ -3313,14 +3315,14 @@ main(int argc, const char *argv[])
+     } elf;
+ 
+     FILE *f;
+-    if (!(f = fopen(argv[1], "rb")))
++    if (!(f = luna_file_fopen(argv[1], "rb")))
+       err(EXIT_FAILURE, "fopen(%s)", argv[1]);
+ 
+     if (fread(elf.bytes, 1, sizeof(elf.bytes), f) != sizeof(elf.bytes)) {
+-      fclose(f);
++      luna_file_fclose(f);
+       err(EXIT_FAILURE, "fread(%s)", argv[1]);
+     }
+-    fclose(f);
++    luna_file_fclose(f);
+ 
+     struct soinfo *si = handle;
+     if (elf.hdr.e_entry)
+diff --git a/src/lunaria_windows.c b/src/lunaria_windows.c
+index ef8839b..bc371b3 100644
+--- a/src/lunaria_windows.c
++++ b/src/lunaria_windows.c
+@@ -1109,9 +1109,29 @@ int luna_os_signal_fd(int fd, const void *mask, size_t mask_size, int flags)
+ 
+ /* ---- threads and CPUs --------------------------------------------------- */
+ 
++static atomic_bool g_win_timer_period_set = false;
++
++static void luna_win_end_timer_period(void)
++{
++  if (atomic_exchange(&g_win_timer_period_set, false))
++    timeEndPeriod(1);
++}
++
++static void luna_win_begin_timer_period(void)
++{
++  if (!atomic_exchange(&g_win_timer_period_set, true)) {
++    if (timeBeginPeriod(1) == TIMERR_NOERROR)
++      atexit(luna_win_end_timer_period);
++    else
++      atomic_store(&g_win_timer_period_set, false);
++  }
++}
++
+ void luna_os_tune_allocator(void)
+ {
+-  /* The process heap already keeps freed blocks for reuse. */
++  /* The process heap already keeps freed blocks for reuse. Request 1 ms timer
++   * resolution so Wait/sleep calls matching the frame pump avoid 15.6 ms quanta. */
++  luna_win_begin_timer_period();
+ }
+ 
+ int luna_os_cpu_count(void)

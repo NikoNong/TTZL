@@ -1,0 +1,27 @@
+{
+  "version": "0.2.1",
+  "actualDesktopInspected": true,
+  "screenshots": [
+    {
+      "path": "/workspace/ttzl-pc/video/desktop-021-save.png",
+      "sha256": "07f846db06f2c617413aa3ddc35ab2bc375002317c2a1e8df2e382a6dab97582"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/desktop-021-import-original.png",
+      "sha256": "bf41d4457f27b8ebd2700e6fff6041a1a3eb8d5a7bf6ce52f14e28637087c02e"
+    },
+    {
+      "path": "/workspace/ttzl-pc/video/desktop-021-import-crownless.png",
+      "sha256": "0aedd248fcc4ddcf60aae860ee20051bebfcdad12dd5755073eb7a9f57266f05"
+    }
+  ],
+  "originalOptions": [
+    "导入原版存档",
+    "从 Crownless 导回（只同步进度）"
+  ],
+  "crownlessOptions": [
+    "从原版导入",
+    "导入 Crownless 存档"
+  ],
+  "scope": "Actual displayed save selection and modal controls; conversion tests remain in their existing separate report."
+}

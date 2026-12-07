@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "game": "TTZL Desktop",
+  "repo": "NikoNong/TTZL",
+  "pages_url": "https://nikonong.github.io/TTZL/",
+  "releases": [
+    {
+      "tag": "v0.2.2",
+      "version": "0.2.2",
+      "title": "TTZL Desktop v0.2.2 — Bug Fixes & 5x Runtime Optimizations",
+      "published_at_utc": "2026-12-07T19:22:39Z",
+      "engine": "Lunaria ARM64 + ANGLE D3D11 (Windows x64)",
+      "release_url": "https://github.com/NikoNong/TTZL/releases/tag/v0.2.2",
+      "highlights": [
+        "修复Windows非法文件名与根证书",
+        "启动器持久日志句柄",
+        "loader/libm/libz预加载",
+        "GLES高频叶子快路径与纹理参数缓存",
+        "全屏Surface零开销Overlay与1ms计时器"
+      ],
+      "changelog": [
+        "第1轮 Windows Bug 根治：lunaria_windows.c 对 : < > \" | ? * 及尾随点/空格实施 Unicode PUA 双向转码，修正中文用户名路径 statfs/disk_info，并在 luna_certs.c / dvm_net.c 枚举 Windows CryptoAPI ROOT 系统根证书注入 OpenSSL X509_STORE，消除点击战役卡死与 SSL 握手失败。",
+        "优化 #1 Go 启动器诊断引擎（session.go / runtime.go）：改用持久日志文件句柄与每 64 KiB / 250ms 周期 Sync，配合 64 KiB 管道读缓冲，消除高频日志引发的百万次开关文件与 FlushFileBuffers 卡顿。",
+        "优化 #2 Loader 与运行库预加载（loader.c / arm_exec.cpp）：统一采用 UTF-8 宿主文件接口（luna_file_infoat / luna_file_fopen / luna_file_fclose / luna_file_open），并在 a64_preload_platform_libs 预加载 libm.so 与 libz.so，降低 JIT SVC 退出并修复中文路径加载。",
+        "优化 #3 热点 SVC 叶子与 GLES 状态缓存（arm_exec.cpp）：新增 SVC_STRPBRK / SVC_ATOF 锁外/叶子快速路径，新增 8 个高频 GLES API 线程亲和叶子快路径与 O(1) Texture2D / TexParameteri 去重缓存（EGL 上下文切换与 swap 后严格失效）。",
+        "优化 #4 全屏 Surface 零开销抑制（dvm_android_ui.h）：全屏 SurfaceView 且无悬浮窗/可见 Overlay 时跳过无意义的 HTML/CSS 重绘提交（可设 LUNARIA_FORCE_OVERLAY 恢复）；优化 #5 初始化申请 timeBeginPeriod(1) 将 Windows 系统计时器粒度降至 1 ms。",
+        "本发行版不含 2.72 GiB 原版 TTZL.apk 本体；0.2.1 老用户直接覆盖解压便携包或运行安装程序覆盖同目录，即可无损保留既有游戏包与本地存档。"
+      ],
+      "assets": [
+        {
+          "filename": "TTZL-Desktop-0.2.2-Portable-NoAPK.zip",
+          "label": "① TTZL Desktop 便携解压 / 覆盖升级包 (ZIP，不含原版 APK)",
+          "description": "推荐电脑端玩家直接解压或覆盖升级 0.2.1 使用；包含最新 TTZL-Desktop.exe、安装器及优化版 Lunaria x64 运行环境，不覆盖既有游戏包与本地存档。",
+          "bytes": 43440900,
+          "human_size": "41.43 MiB",
+          "sha256": "40a141137c0bdcee5532854b744a179a734d3dee5514b763944e95b2060deded",
+          "hosted_on": "github_release",
+          "download_url": "https://github.com/NikoNong/TTZL/releases/download/v0.2.2/TTZL-Desktop-0.2.2-Portable-NoAPK.zip"
+        },
+        {
+          "filename": "TTZL-Desktop-0.2.2-Setup.exe",
+          "label": "② TTZL Desktop Windows 安装包 (NSIS x64)",
+          "description": "标准 Per-User Windows 安装程序，创建桌面/开始菜单快捷方式并安装全部运行环境（不含原版 2.7 GiB APK，支持自动复制同目录或保留既有游戏包）。",
+          "bytes": 21875678,
+          "human_size": "20.86 MiB",
+          "sha256": "543c20051fb67a3a54426621cda38a760e10a5cfc3d8f8ddb8f29c5be13c9415",
+          "hosted_on": "github_release",
+          "download_url": "https://github.com/NikoNong/TTZL/releases/download/v0.2.2/TTZL-Desktop-0.2.2-Setup.exe"
+        },
+        {
+          "filename": "TTZL-Desktop-0.2.2-Source.zip",
+          "label": "③ 完整工程源码与可复现构建归档 (ZIP)",
+          "description": "包含 launcher Go 启动器源码、installer NSIS 与校验脚本、windows-filename/perf 两轮补丁及可离线复现 lunaria.exe 的 lunaria-corresponding-source.tar.gz。",
+          "bytes": 26201867,
+          "human_size": "24.99 MiB",
+          "sha256": "5ea48d119ef47c827208a75cfd0033651d83e908fd57afc51b72708cdb197736",
+          "hosted_on": "github_release",
+          "download_url": "https://github.com/NikoNong/TTZL/releases/download/v0.2.2/TTZL-Desktop-0.2.2-Source.zip"
+        },
+        {
+          "filename": "SHA256SUMS.txt",
+          "label": "⑤ SHA-256 完整校验清单",
+          "description": "包含本版本全部发行产物的精确 SHA-256 哈希核验文本。",
+          "bytes": 295,
+          "human_size": "295 B",
+          "sha256": "6afb5b9b18a187ebb3f9387202a7f71ffbec87a27ef68e9d4a6677f1691251ad",
+          "hosted_on": "github_release",
+          "download_url": "https://github.com/NikoNong/TTZL/releases/download/v0.2.2/SHA256SUMS.txt"
+        }
+      ]
+    }
+  ],
+  "updated_at_utc": "2026-12-07T19:22:39Z"
+}

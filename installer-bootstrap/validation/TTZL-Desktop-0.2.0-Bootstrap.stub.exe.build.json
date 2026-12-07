@@ -1,0 +1,46 @@
+{
+  "version": "0.2.0",
+  "assembled": false,
+  "publishablePackaging": false,
+  "windowsExecutionTested": false,
+  "subsystem": "Windows GUI",
+  "architecture": "amd64",
+  "manifestSHA256": "7bc2fc3b180eaac35863c5c0a5ebd12b81d8dc505560628ca00d6b2f523f4575",
+  "manifest": {
+    "schema": 1,
+    "product": "TTZL Desktop",
+    "version": "0.2.0",
+    "payloadBytes": 2754207079,
+    "files": [
+      {
+        "path": "Setup.exe",
+        "offset": 0,
+        "bytes": 33115591,
+        "sha256": "37d3cfdb9459f97c9163c67be46021bf566f5b6af9ba91866a7f95338372c49b"
+      },
+      {
+        "path": "游戏包/ttzl/TTZL.apk",
+        "offset": 33115591,
+        "bytes": 2721091488,
+        "sha256": "67beb3fc0783d908da71051b16fa2df8821e60ba28c3e9079add8cd9f9e7c947"
+      }
+    ]
+  },
+  "stub": {
+    "bytes": 3181568,
+    "sha256": "99d7edf556e43e1978debfc016a30eeb9dfced2790a208ad84badda138b33c2f"
+  },
+  "installer": {
+    "path": "/workspace/ttzl-pc/installer-bootstrap/validation/TTZL-Desktop-0.2.0-Bootstrap.stub.exe",
+    "bytes": 3181568,
+    "sha256": "99d7edf556e43e1978debfc016a30eeb9dfced2790a208ad84badda138b33c2f"
+  },
+  "payloadSources": {
+    "setup": "/workspace/ttzl-pc/releases/TTZL-Desktop-0.2.0-Setup.exe",
+    "apk": "/dev/shm/ttzl-pc/original/latest-input.apk"
+  },
+  "setupReceiptSHA256": "c324eacc0d523df6c4125b4c0d2d5a1cb97174a2a11d4a1483c5085e6c5b9d8b",
+  "payloadBytesUnchanged": true,
+  "nsisImplementationChanged": false,
+  "temporaryFilePolicy": "fresh per-run OS temp directory; remove only that directory after installer exits"
+}

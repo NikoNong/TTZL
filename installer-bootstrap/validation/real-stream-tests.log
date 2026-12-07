@@ -1,0 +1,15 @@
+=== RUN   TestRealExtractionAndNoClobber
+--- PASS: TestRealExtractionAndNoClobber (0.00s)
+=== RUN   TestLarge64BitOffsets
+--- PASS: TestLarge64BitOffsets (0.00s)
+=== RUN   TestTruncationAndTamper
+--- PASS: TestTruncationAndTamper (0.00s)
+=== RUN   TestInvalidLayoutAndTraversal
+--- PASS: TestInvalidLayoutAndTraversal (0.00s)
+=== RUN   TestCancel
+--- PASS: TestCancel (0.00s)
+=== RUN   TestApprovedRealPayloadStream
+    bundle_test.go:244: verified real NSIS=33115591 APK=2721091488 bytes; truncation, manifest, NSIS, APK corruption rejected; Windows execution not performed
+--- PASS: TestApprovedRealPayloadStream (5.19s)
+PASS
+ok  	ttzlbootstrap	5.201s

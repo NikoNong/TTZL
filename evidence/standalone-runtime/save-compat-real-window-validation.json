@@ -1,0 +1,155 @@
+{
+  "recorded_utc": "2026-12-03T19:24:45.920405+00:00",
+  "passed": true,
+  "environment": "Linux x86_64; isolated Xvfb :91 1440x900; actual native game window 1280x720; not a Windows execution test",
+  "runtime_exe": "/dev/shm/ttzl-pc/lunaria-test/lunaria-2026-11-24-linux-x86_64/lunaria-candidate",
+  "runtime_exe_sha256": "28a04c8ad5367d6c4e2dcf5ac70b338c36779d52c4f4016533ece554b0a671c2",
+  "runtime_libjvm_sha256": "d98452e2398584fadf01a12ab05c17db5fec4e131f38869abbd5a8f6b942c24d",
+  "source_manifest": "lunaria-patch-files.json",
+  "source_file_count": 18,
+  "apk_sha256_after": "67beb3fc0783d908da71051b16fa2df8821e60ba28c3e9079add8cd9f9e7c947",
+  "original_apk_unchanged": true,
+  "profile": "ttzl",
+  "data_root": "/dev/shm/ttzl-pc/demo-standalone/games/ttzl",
+  "activation": {
+    "launcher_flag": "LUNARIA_TTZL_SAVE_V296_COMPAT=1",
+    "native_image_sha256": "2d4156d20195a04d35eddd0f9cd9cdc5669f8e50ab3b4698692c00de7c11f257",
+    "live_code_fingerprints": 10,
+    "log": "[ttzl-save] enabled certified v2.9.6 legacy-file adapter at 0x1030f4e4; original footer/header/World validators retained"
+  },
+  "observed": [
+    {
+      "case": "existing_slot1_readback",
+      "route": "战役 → Ⅰ 蛮族大起义 → 进入章节 → dismiss chapter popup → upper-left 功能 → 读取存档 → 槽位1",
+      "passed": true,
+      "loaded_file": {
+        "bytes": 13123,
+        "sha256": "5bc1c4601f39a8116595244bd9000697c4156929267bc86415fd10793dee5baf"
+      },
+      "restored_state": {
+        "stage": "Ⅰ 蛮族大起义 / 01 萨利安暴动",
+        "turn": 1,
+        "cavalry_position": "across the river beside the enemy infantry, matching pre-save screenshot",
+        "cavalry_health": "172/172",
+        "cavalry_remaining_movement": 0,
+        "cavalry_third_stat": "60/100",
+        "resources": [
+          100,
+          100,
+          0
+        ],
+        "population": "23/25",
+        "weather": "雪·昼"
+      },
+      "screenshot": "ttzl-compat-restored-unit.png"
+    },
+    {
+      "case": "new_slot2_native_save",
+      "route": "restored battle → pause → 保存游戏 → 槽位2",
+      "passed": true,
+      "ui_text": "槽位2 已保存",
+      "written_file": {
+        "bytes": 13123,
+        "sha256": "7f39eaa8e63b74a12542a850a13aa61a234e89dc1dc94e68a90c65a830237edc"
+      },
+      "writer": "original game; no host transformation or manually written save bytes",
+      "screenshot": "ttzl-compat-slot2-saved.png"
+    },
+    {
+      "case": "process_restart_manual_slot2_readback",
+      "route": "fresh game process → 战役 → Ⅰ 蛮族大起义 → 进入章节 → dismiss chapter popup → 功能 → 读取存档 → 槽位2",
+      "passed": true,
+      "restored_state": {
+        "stage": "Ⅰ 蛮族大起义 / 01 萨利安暴动",
+        "turn": 1,
+        "cavalry_position": "across the river beside the enemy infantry, matching pre-save screenshot",
+        "cavalry_health": "172/172",
+        "cavalry_remaining_movement": 0,
+        "cavalry_third_stat": "60/100",
+        "resources": [
+          100,
+          100,
+          0
+        ],
+        "population": "23/25",
+        "weather": "雪·昼"
+      },
+      "slot_file_unchanged": true,
+      "screenshot": "ttzl-compat-restart-slot2-unit.png"
+    },
+    {
+      "case": "continue_campaign_readback",
+      "route": "after successful restart readback → pause → 退出游戏 (return to chapter) → dismiss chapter popup → bottom-left campaign continue icon",
+      "passed": true,
+      "restored_state": {
+        "stage": "Ⅰ 蛮族大起义 / 01 萨利安暴动",
+        "turn": 1,
+        "cavalry_position": "across the river beside the enemy infantry, matching pre-save screenshot",
+        "cavalry_health": "172/172",
+        "cavalry_remaining_movement": 0,
+        "cavalry_third_stat": "60/100",
+        "resources": [
+          100,
+          100,
+          0
+        ],
+        "population": "23/25",
+        "weather": "雪·昼"
+      },
+      "screenshot": "ttzl-compat-continue-unit.png"
+    }
+  ],
+  "process_exit_codes": [
+    0,
+    0
+  ],
+  "process_close_method": "normal X11 WM_DELETE_WINDOW close request to the observed game window; no signal termination",
+  "original_slot1_unchanged": true,
+  "slot2_unchanged_after_read": true,
+  "campaign_file_changes": "The original game copied the selected manual save to campaign.sav, then wrote campaign.sav when leaving battle. This is normal game behavior; manual slots stayed unchanged.",
+  "files_after": {
+    "campaign.sav": {
+      "bytes": 13123,
+      "sha256": "9f245e1dfc3e3747c3d208f5e7861331505f76e14bd76b5210fdcd5481977ab4"
+    },
+    "mcs101.sav": {
+      "bytes": 13123,
+      "sha256": "5bc1c4601f39a8116595244bd9000697c4156929267bc86415fd10793dee5baf"
+    },
+    "mcs101.meta": {
+      "bytes": 32,
+      "sha256": "d1d3ae3645c4ad95e9c6b11370ba2f6e5e1ba6ae4ae8394d111cb4c84351eab4"
+    },
+    "mcs102.sav": {
+      "bytes": 13123,
+      "sha256": "7f39eaa8e63b74a12542a850a13aa61a234e89dc1dc94e68a90c65a830237edc"
+    },
+    "mcs102.meta": {
+      "bytes": 32,
+      "sha256": "9b462716ffcca2481b7c16e549ff78986ee6c54c684fc0f49ca73d3e41366ccd"
+    }
+  },
+  "screenshots": [
+    "ttzl-compat-slot1-visible.png",
+    "ttzl-compat-first-readback.png",
+    "ttzl-compat-restored-unit.png",
+    "ttzl-compat-slot2-saved.png",
+    "ttzl-compat-restart-slot2-visible.png",
+    "ttzl-compat-restart-slot2-map.png",
+    "ttzl-compat-restart-slot2-unit.png",
+    "ttzl-compat-continue-entry.png",
+    "ttzl-compat-continue-readback.png",
+    "ttzl-compat-continue-unit.png"
+  ],
+  "validation": [
+    "save-footer-native-fixture-results.json",
+    "save-loader-bridge-fixture-results.json",
+    "save-v296-identity-gate-results.json"
+  ],
+  "scope_notes": [
+    "All gameplay outcomes came from screenshot-verified XTest mouse input; no gameplay entrypoint was invoked directly to manufacture state.",
+    "Compatibility is an exact-version translation adapter at one legacy load branch. It calls the original native footer validator and preserves original header and World validation; it does not merely discard 40 bytes.",
+    "The guest application image data, APK and manual save bytes are not rewritten by the adapter. Only the original game saves and copies its own files.",
+    "This proves the tested Linux native window and exact certified v2.9.6 image; it does not claim Windows gameplay, Android-device parity, or future APK compatibility."
+  ]
+}

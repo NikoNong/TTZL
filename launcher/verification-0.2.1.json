@@ -1,0 +1,98 @@
+{
+  "version": "0.2.1",
+  "passed": true,
+  "scope": "Isolated next-launcher source only; no root binary or published 0.2.0 artifact changed.",
+  "checks": {
+    "go_all_packages": "passed",
+    "race_app_and_apkmeta": "passed",
+    "windows_amd64_cross_compile": "passed",
+    "javascript_syntax": "passed",
+    "real_signed_apks_positive_negative": "passed",
+    "android_gameapkarc_real_multiblock_export": "passed",
+    "same_signer_signed_split_hash_binding": "passed",
+    "bare_resource_bound_base_rejected": "passed",
+    "api_update_identity": "passed",
+    "startup_reverification_and_snapshot_lifecycle_both_formats": "passed",
+    "outer_zip64_and_forced_local_zip64": "passed",
+    "stored_deflate_random_access_and_truncation_bounds": "passed"
+  },
+  "commands": [
+    "go test -p 1 ./...",
+    "go test -race -p 1 . ./internal/apkmeta",
+    "GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -p 1 ./...",
+    "node --check web/app.js"
+  ],
+  "supportedContainers": [
+    {
+      "files": [
+        "base.apk",
+        "crownless_content.apk"
+      ],
+      "method": "ZIP_STORED"
+    },
+    {
+      "files": [
+        "base.apk",
+        "split_crownless_content.apk"
+      ],
+      "method": "DEFLATE level 0, only stored blocks; actual Android GameApkArchive.write"
+    }
+  ],
+  "limits": {
+    "containerBytes": 8589934592,
+    "innerAPKBytes": 4294967294,
+    "totalInnerExpandedBytes": 17179869184,
+    "maxStoredDeflateBlocksPerAPK": 262144
+  },
+  "actualAndroidFixture": {
+    "description": "Synthetic signed APKs exported by the actual unchanged Android GameApkArchive.write; not a game release.",
+    "sha256": "609cc25c9cc33a8a5c1089e8d0096585b473ecdbb53c9c79949eebe27b5c78b4",
+    "parts": {
+      "base.apk": "60a620168bebb3751c1e52519aca40efa910d024d3623ebced670a15fffc5cb6",
+      "split_crownless_content.apk": "6717c9ac6d9c2fb6258eb7107e181a58470a469ef55e7878176217514b34e661"
+    },
+    "methods": {
+      "base.apk": 8,
+      "split_crownless_content.apk": 8
+    },
+    "producerSource": "/workspace/crownless-repair-2.9.30/next-release/code/clean/app/src/cn/lucian/ttzl/workbench/GameApkArchive.java",
+    "producerSourceSHA256": "e60c31f1fde329963f8c6759d16427f0fec687b1809559b494bde9fe0d4e58bc",
+    "adapterSourceSHA256": "d64cf25690d9a4d65649cc2bb0a27f6dde380c5dcf3714c8f8ecd5e13d234e01",
+    "generatorTest": "TestWriteAndroidArchiveFixtures",
+    "partBytes": {
+      "base.apk": 1335,
+      "split_crownless_content.apk": 289153
+    }
+  },
+  "limitations": [
+    "No actual Crownless 2.9.37 launch: final signed base and split are not yet available.",
+    "Process integration uses a native test helper, not the actual game engine.",
+    "No arbitrary bundletool/device-variant selection or generic compressed APKS.",
+    "APKS startup keeps one container-sized private temporary snapshot until the runtime process exits."
+  ],
+  "sourceSHA256": {
+    "APKS-0.2.1.txt": "86b50e87d9a759b794d9ef83aeec8147d13365b5d23497fda6052d54d9aa33f0",
+    "apks_integration_test.go": "f77e7932f1240c1cad760e602e752d861862d685d5b857c3e5e82f993bbf59b9",
+    "app.go": "8327dc595b442b63044805da5f37006d8662e881f2a8e3a3daf998d09d5d90ab",
+    "bundled.go": "5c5c2a4f8d5bcbf828433217b51fedb0500830b72fc000b83362fa70026d8a9a",
+    "game_snapshot.go": "a5644a2ff70d2d4376a03a8dc08ac6a109a189eed795e289b1c413845e124033",
+    "http.go": "2c2b355f3eeaa3a49fa2dd45d9a7f0562524dd0ac0fe277dfb60ed2985bad1ac",
+    "internal/apkmeta/apk.go": "ef6de82a9caa2ce3a55ad316608e97ac4a946e3c541913b1dfb0fae118833fbc",
+    "internal/apkmeta/apks.go": "fb4182162f7a49554b5cbe754ec214a9cbe96b1d403233aa47496c14ec53a344",
+    "internal/apkmeta/apks_test.go": "2f2cff5e49c0340b9e6545ce995af86913031a0434f7cc044a67b5acd3698231",
+    "internal/apkmeta/manifest.go": "65f9e4bfe8e3d36c882c4188a76b6daf36bf68daca74231bbb5cd8910d490600",
+    "internal/apkmeta/stored_deflate.go": "e492346317d80049e15b3e7d90a0b68da78077de0ffb1a0bd57c534186c69ad5",
+    "internal/apkmeta/stored_deflate_test.go": "20aee7143e862c88c31fb86188ecbfe0e665dfbe2bbfb29fb7b05410cd1ffb5b",
+    "internal/apkmeta/testdata/AndroidExportFixture.java": "d64cf25690d9a4d65649cc2bb0a27f6dde380c5dcf3714c8f8ecd5e13d234e01",
+    "internal/apkmeta/testdata/android-export.apks": "609cc25c9cc33a8a5c1089e8d0096585b473ecdbb53c9c79949eebe27b5c78b4",
+    "internal/apkmeta/testdata/android-export.json": "54e7b07ccc3f1dfb408674a705c3a64e4f8708706f2a16e03a9bec81571bca33",
+    "internal/bundledruntime/runtime.go": "95744d6391c18dab3281bc55a1b4c2cc55ee8122442a7f742abb308d8691a7b6",
+    "internal/testapk/fixture.go": "3cf34f1e58251bce13dab759642bc9d540cc9c2df9bbcc46f329932ea8cd8def",
+    "main.go": "15ee56a2ec17495ff24d8161167cd7fbe6a9e4fdc027deaebe5c826baa6df136",
+    "platform_other.go": "313114317e52ad05882fad0e8b389a5a60395d372aa2c35fc15d3743a5e9500b",
+    "platform_windows.go": "545676cf8e911c0e48753a06bb150424641432c3fc4c4b197d2d45ed0628dd3c",
+    "web/app.js": "73d726dde9d184862907da263b9a6e1ac3d202c010ec2bbac743b5119e72faff",
+    "web/index.html": "76312bae8750d07a76f485db8462711896fb26620646580fa3f942fbdbcca2fd",
+    "web/style.css": "b47aedb817482baca0c18403f019d56502ed20e15b606fa2346b6bf75be3f02b"
+  }
+}

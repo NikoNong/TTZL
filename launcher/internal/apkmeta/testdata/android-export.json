@@ -1,0 +1,20 @@
+{
+  "description": "Synthetic signed APKs exported by the actual unchanged Android GameApkArchive.write; not a game release.",
+  "sha256": "609cc25c9cc33a8a5c1089e8d0096585b473ecdbb53c9c79949eebe27b5c78b4",
+  "parts": {
+    "base.apk": "60a620168bebb3751c1e52519aca40efa910d024d3623ebced670a15fffc5cb6",
+    "split_crownless_content.apk": "6717c9ac6d9c2fb6258eb7107e181a58470a469ef55e7878176217514b34e661"
+  },
+  "methods": {
+    "base.apk": 8,
+    "split_crownless_content.apk": 8
+  },
+  "producerSource": "/workspace/crownless-repair-2.9.30/next-release/code/clean/app/src/cn/lucian/ttzl/workbench/GameApkArchive.java",
+  "producerSourceSHA256": "e60c31f1fde329963f8c6759d16427f0fec687b1809559b494bde9fe0d4e58bc",
+  "adapterSourceSHA256": "d64cf25690d9a4d65649cc2bb0a27f6dde380c5dcf3714c8f8ecd5e13d234e01",
+  "generatorTest": "TestWriteAndroidArchiveFixtures",
+  "partBytes": {
+    "base.apk": 1335,
+    "split_crownless_content.apk": 289153
+  }
+}

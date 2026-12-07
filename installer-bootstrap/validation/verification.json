@@ -1,0 +1,18 @@
+{
+  "testsPassed": true,
+  "realPayloadStreamVerified": true,
+  "realAPKBytes": 2721091488,
+  "realNSISBytes": 33115591,
+  "negativeCases": [
+    "truncated container",
+    "altered immutable manifest",
+    "altered NSIS payload",
+    "altered APK payload",
+    "overlap",
+    "overflow",
+    "path traversal",
+    "existing destination"
+  ],
+  "windowsExecutionTested": false,
+  "logSHA256": "3137aabb19c94b30972909f6da2abe082447197634bf6b8e8c4a82bd301294fb"
+}

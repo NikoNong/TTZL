@@ -1,0 +1,68 @@
+TTZL Desktop 0.2.1 构建与来源
+
+电脑版目前仍有黑屏问题，暂时不能正常游玩；已确认可以正常关闭。本次作为开发交接包提供，尚未通过完整游戏验证。
+
+启动器
+
+源码目录为 launcher，模块声明 Go 1.19，仅使用 Go 标准库，没有第三方 Go 依赖。本次构建工具链为 Go 1.27.4，来源与校验记录见 evidence/go-toolchain.json；最近的启动器构建与测试记录见 evidence/launcher-build-0.2.1.json。记录中的交叉编译不是 Windows 实机执行。
+
+Linux 下测试与交叉构建：
+  cd launcher
+  go test -p 1 -race ./...
+  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w -H windowsgui' -o ../TTZL-Desktop.exe .
+
+Windows 原生构建命令：
+  cd launcher
+  go test ./...
+  go build -trimpath -ldflags="-s -w -H windowsgui" -o ../TTZL-Desktop.exe .
+以上 Windows 原生命令为复现方法，本次未在 Windows 上执行。
+
+0.2.1 的产品启动路径使用 internal/bundledruntime，直接运行程序旁 runtime\lunaria.exe，不依赖雷电、MuMu、ADB 或注册表实例发现。参数为 --data-root、--profile 和原始 APK 或完整 APKS 路径，使用参数数组而非 shell。运行输出有界采集，进程退出并排空尾日志后才结束本轮诊断。显式强退与正常停止采集分开处理。
+
+APK 导入使用受支持的 v2/v3 签名及完整内容摘要校验，并依据经过验证的签名身份做更新比较；仅提取证书指纹不能代替签名校验。不支持的签名特性会拒绝，不能改写成“由外部 Android 安装程序负责验证”。原始 APK 不修改、不重新签名。
+
+Lunaria 运行环境
+
+上游基线为 Lunaria 2026.11.24。本次修改包含 SoundPool、MediaPlayer MP3、WindowInsets / GlobalLayout、BufferedOutputStream / DigestOutputStream、ARM32 / ARM64 原始 fsync / fdatasync 系统调用，以及跨进程 Activity 的正常退出。Windows 另补进程通信、文件描述符传递与进程状态登记，修正超过 2 GB 文件的偏移和大小、真实文件身份及 /proc 路径；补齐 UTF-8 命令行、环境变量和中文文件路径，修正宿主头文件变动未触发对象重编的问题。另加入 SQLite 运行依赖及 WebView URI 转换。APKS 使用经过真实内容核验的稳定缓存键，随机快照路径不会反复生成整套资源缓存。
+
+Windows 使用 LLVM-MinGW UCRT、ANGLE、Dynarmic 构建，已完成实际 EXE 交叉编译、PE x64 非系统 DLL 导入闭包检查，并通过 Wine 执行 Windows 进程通信与状态等底层测试，以及 9 项 Activity / JNI 测试。ContentResolver.openFileDescriptor(Uri,String) 的 Provider 路径尚未实现，对应探针未通过；不能据此宣称所有 Android API 均受支持。尚未在真实 Windows 电脑上完成整体验证。runtime 目录应直接包含 lunaria.exe、14 个配套 DLL（包括 sqlite3.dll）、runtime/、syslib-arm64/ 和 licenses/。Windows 的 JVM/Android shim 已编入 EXE，runtime/ 可为空，不能因此省略其它依赖。
+
+源码包中的 lunaria-corresponding-source.tar.gz 提供冻结的运行源码，解压后为 lunaria-runtime-source，包含构建脚本、具体工具链/依赖版本、下载校验、修改源码及第三方许可。不要以修改前的 Windows EXE 配修改后的源码清单。最终构建必须依据新的冻结记录重建、复核散列；最终记录覆盖 36 个补丁文件、2,428 个源码文件和 82 个运行文件，见 evidence/standalone-runtime/runtime-freeze-final-0.2.1.json 与 runtime-delivery-0.2.1.json；旧冻结和测试报告保留作历史记录。
+
+未捆绑 Cisco OpenH264 二进制，也不自动下载它。Windows WebView 依赖可用的 Chromium 系浏览器，实际 Edge 管道和网页流程尚未验证，不能写成已完整自带并验证的网页引擎。
+
+存档管理
+
+internal/savemanager 按已审计的手机版 SaveZip96、SaveBridge94、SaveFormat150、OriginalProgress150 协议实现。审计与目录证据为 evidence/save-format-audit.md 和 .json；当前转换目录提供 Purgatory 12.4（内部 ID 2.9.6）与 Purgatory 11.18.1，ZIP 的 117 头版本不能代替目录选择。
+
+导入分四条路径：原版到原版、Crownless 兼容进度导回原版、原版到 Crownless、Crownless 到 Crownless。DirectOriginal 提供完整原版 ZIP 的直接导入；ExpectedSource 按内容限制来源。普通导入包括内容校验、总部身份重绑、保留本机 UUID、独立备份和带事务日志的写入；原版直导还保留本机设置。两 ZIP 回导原版只合并兼容进度，人物、资源、领奖记录和身份沿用新原版底档；结果只能另存 ZIP，不能直接 Apply 到原版活动目录。导入、导出、恢复与游戏启动共用运行状态屏障，游戏运行时拒绝存档操作。恢复前再备份，异常中断的事务在后续操作/启动前恢复。
+
+针对性测试：
+  cd launcher
+  go test -p 1 ./internal/savemanager
+真实用户 ZIP 仅作为外部只读夹具使用，不复制进源码包。格式、事务和离线合并测试不能替代完整 Crownless APK 运行或新合并存档的游戏内接受验证。
+
+NSIS 安装程序
+
+使用已有 NSIS 3.11 的 amd64-unicode 目标，生成 Windows x64 内层安装器；安装与卸载沿用此前的 SetRegView 64、产品登记键和数据目录。显式指定已冻结 runtime，版本统一为 0.2.1：
+  bash installer/build.sh --runtime-dir /绝对路径/runtime TTZL-Desktop.exe TTZL-Desktop-Setup.exe installer/installer-readme.txt 0.2.1
+
+构建器对 runtime 全量生成逐文件安装/卸载与 SHA256 清单，拒绝混入 APK、用户数据和私钥，验证编译前后输入未变。Setup 内嵌启动器、说明、许可、清单与 runtime；生成的 .build.json 记录范围和验证边界。
+
+完整 ZIP 将 Setup 与“游戏包\ttzl”及可选“游戏包\crownless”并列。APK / APKS 不进入 NSIS 数据块；安装时分别枚举这两个目录的 *.apk 和 *.apks，并再按真实扩展名过滤，跳过目录和其他文件，用 Windows CopyFileW 复制到安装目录内的临时文件，完整复制后用 MoveFileExW 提交新文件，不替换已存在的同名游戏，避免 NSIS 2GB 数据块/32位文件长度限制。失败提供重试/取消，已安装目标在复制失败时保留。快捷方式固定 --game-dir "$INSTDIR\游戏包"；成功复制后不依赖原解压目录。
+
+卸载仅删除本次程序/runtime清单，不递归清空目录；保留 $INSTDIR\游戏包\ttzl、crownless 及 %APPDATA%\TTZLDesktop 的游戏数据、自动备份和日志。无 sidecar 的单独 Setup 仍可安装，随后从界面导入现有 APK 或完整 APKS。
+
+安装器测试：
+  python3 installer/test_installer.py
+测试使用 tiny synthetic runtime/launcher 夹具验证 NSIS 编译、清单、路径和复制/卸载静态约束。此前 11 项检查保留；本次针对 APK / APKS 新路径重跑 3 项检查，并用最终启动器与运行环境重建内层安装器、重新校验全部输入。尚未执行真实 Windows 大游戏包安装复制。
+
+此前 Linux 环境下的原版正式非教程战役已完成原生保存、正常退出、重启读槽和继续战局验证；这不等于最新 Windows 整包通过验证。教程中的手动保存拒绝已静态确认来自原作者 Tutorial>0 限制，不是已证运行环境缺陷。最终发布状态以“交付检查.txt”的最新验证快照为准；源码包不应包含签名私钥、个人存档、个人运行日志或发布凭据。
+
+0.2.1 的独立 Setup 在 NSIS 外增加 Windows x64 自解包程序，将启动器安装器和 TTZL 原版 APK 完整装入一个 EXE。外层按固定清单验证大小和 SHA，完整准备后再运行 NSIS；临时目录只清理本次创建的文件。完整构建见 installer-bootstrap/README.md。便携 ZIP 中的“安装到电脑.exe”是内层安装器，直接使用旁边的游戏包，不会重复内嵌一份 APK。
+
+Crownless APKS 支持 ZIP_STORED 和手机工具实际使用的 DEFLATE level 0。逐个验证 base 与 crownless_content 的签名、包名、版本及 base 内绑定的资源 SHA；不接受裸 split 或缺资源的 base。启动前制作一次独立快照，运行结束清理，避免更新过程改变正在读取的文件。相关真实 Java 导出和反例测试见 launcher/verification-0.2.1.json。
+
+本次交接按用户要求在最后修改后停止测试；没有重复执行已通过的 3 项 NSIS 检查，原计划的独立 Wine 安装/升级/卸载实测未执行。内层安装器只做构建必需的输入散列、清单和输出格式检查。已有测试结果按原版本和边界保留，不能作为本次黑屏问题已解决的证明。
+
+最后冻结的 Windows EXE SHA256：0e87da65769bce0e38476b9d545fdca41edcbc5216038c9480141ccd8a487207。对应源码压缩包 SHA256：9a8d85d431e93654bffad3d90f914fef3b857713f6df117d13ee3c53cd2852a1。当前原版仍黑屏；正常关闭已观察到退出码 0。构建和输入完整性检查不能替代游戏可玩性验证。

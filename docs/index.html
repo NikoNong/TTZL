@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TTZL DESKTOP</title>
+  <style>
+    :root {
+      --bg: #14120F;
+      --gold: #E4C78D;
+      --gold-muted: #C9AE79;
+      --gold-dim: #6B5B3E;
+      --text: #ECE5D8;
+      --text-soft: #CFC7B8;
+      --muted: #8F8575;
+      --footer: #6E6557;
+      --hairline: rgba(214, 188, 134, 0.18);
+      --gold-rule: rgba(214, 188, 134, 0.36);
+      --secondary-bg: #1B1712;
+      --secondary-hover: #231E17;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+    }
+
+    /* 1. 顶部纯英文金色衬线标题 */
+    .brand-header {
+      border-bottom: 1px solid var(--gold-rule);
+      padding-bottom: 18px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+      font-size: clamp(22px, 4vw, 26px);
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+      line-height: 1.2;
+    }
+
+    /* 2. 版本主区 */
+    .hero-release {
+      padding-top: 32px;
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: var(--gold-muted);
+    }
+
+    .version-heading {
+      margin: 0 0 14px;
+      font-size: clamp(30px, 6vw, 38px);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #FFFFFF;
+      line-height: 1.15;
+    }
+
+    .intro {
+      margin: 0 0 24px;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text-soft);
+    }
+
+    /* 全页唯一实心暖金主按钮 */
+    .btn-primary {
+      display: block;
+      width: 100%;
+      background-color: #E4C78D;
+      color: #18140E;
+      border: none;
+      border-radius: 6px;
+      padding: 15px 20px;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: #EDD4A2;
+    }
+
+    .btn-primary:active {
+      background-color: #D4B476;
+    }
+
+    .btn-primary.is-disabled,
+    .btn-secondary.is-disabled {
+      opacity: 0.48;
+      pointer-events: none;
+    }
+
+    .btn-caption {
+      margin: 9px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .secondary-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* 低调暗底细描边次按钮 */
+    .btn-secondary {
+      display: block;
+      width: 100%;
+      background-color: var(--secondary-bg);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      border-radius: 6px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--secondary-hover);
+      border-color: #9A8257;
+    }
+
+    .btn-secondary:active {
+      background-color: #171410;
+    }
+
+    /* 板块分割：只用极细水平线 */
+    .section {
+      border-top: 1px solid var(--hairline);
+      margin-top: 34px;
+      padding-top: 34px;
+    }
+
+    .sec-heading {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .sec-desc {
+      margin: 0 0 18px;
+      font-size: 14.5px;
+      line-height: 1.7;
+      color: var(--text-soft);
+    }
+
+    .step-list {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 14.5px;
+      color: var(--text-soft);
+      line-height: 1.75;
+    }
+
+    .step-list li {
+      margin: 6px 0;
+    }
+
+    .bullet-list {
+      margin: 0 0 16px;
+      padding-left: 18px;
+      font-size: 14.5px;
+      color: var(--text-soft);
+      line-height: 1.75;
+    }
+
+    .bullet-list li {
+      margin: 6px 0;
+    }
+
+    .mono-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92em;
+      color: #EAE0CC;
+    }
+
+    /* 折叠栏样式：极简纯文本交互 */
+    .subtle-details {
+      margin-top: 10px;
+    }
+
+    .subtle-details + .subtle-details {
+      margin-top: 14px;
+    }
+
+    .subtle-details > summary {
+      list-style: none;
+      cursor: pointer;
+      font-size: 13.5px;
+      color: var(--gold-muted);
+      padding: 4px 0;
+      user-select: none;
+    }
+
+    .subtle-details > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .subtle-details > summary::before {
+      content: "▸ ";
+      color: var(--gold-muted);
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    .subtle-details[open] > summary::before {
+      content: "▾ ";
+    }
+
+    .subtle-details > summary:hover {
+      color: var(--gold);
+    }
+
+    .group-pre {
+      margin: 12px 0 10px;
+      padding: 4px 0 4px 14px;
+      border-left: 2px solid rgba(214, 188, 134, 0.28);
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text-soft);
+    }
+
+    .inline-action {
+      background: transparent;
+      border: 1px solid var(--gold-dim);
+      color: var(--gold-muted);
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .inline-action:hover {
+      border-color: var(--gold-muted);
+      color: var(--gold);
+    }
+
+    .checksum-list {
+      margin-top: 10px;
+      padding-left: 14px;
+      border-left: 2px solid rgba(214, 188, 134, 0.22);
+    }
+
+    .checksum-row {
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(214, 188, 134, 0.1);
+    }
+
+    .checksum-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .checksum-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .checksum-file {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .checksum-bytes {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .checksum-hash-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .checksum-hash {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .checksum-actions {
+      margin-top: 10px;
+    }
+
+    /* 历史版本折叠 */
+    .history-list {
+      margin-top: 10px;
+      padding-left: 14px;
+      border-left: 2px solid rgba(214, 188, 134, 0.22);
+    }
+
+    .muted-note {
+      margin: 6px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .history-item {
+      border-bottom: 1px solid rgba(214, 188, 134, 0.1);
+      padding: 8px 0;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-item > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 13.5px;
+      color: var(--text-soft);
+      padding: 2px 0;
+    }
+
+    .history-item > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .history-item > summary .hist-left::before {
+      content: "▸ ";
+      color: var(--gold-muted);
+      margin-right: 4px;
+    }
+
+    .history-item[open] > summary .hist-left::before {
+      content: "▾ ";
+    }
+
+    .hist-date {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .hist-body {
+      padding: 8px 0 4px 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hist-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .hist-links a {
+      color: var(--gold-muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-size: 12.5px;
+    }
+
+    .hist-links a:hover {
+      color: var(--gold);
+    }
+
+    .site-footer {
+      margin-top: 40px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(214, 188, 134, 0.1);
+      font-size: 12px;
+      color: var(--footer);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .site-footer a {
+      color: var(--footer);
+      text-decoration: none;
+    }
+
+    .site-footer a:hover {
+      color: var(--gold-muted);
+    }
+
+    @media (max-width: 520px) {
+      .page {
+        padding: 36px 20px 56px;
+      }
+
+      .secondary-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- 1. 顶部纯英文金色衬线标题 -->
+    <header class="brand-header">
+      <h1 class="brand-title">TTZL DESKTOP</h1>
+    </header>
+
+    <!-- 2. 版本区 -->
+    <section class="hero-release" aria-label="最新版本下载">
+      <p class="eyebrow" id="hero-eyebrow">Lunaria ARM64 + ANGLE D3D11 (Windows x64)</p>
+      <h2 class="version-heading" id="hero-version">v0.2.2</h2>
+      <p class="intro" id="hero-intro">
+        TTZL Windows 桌面端整合启动器与内嵌 Lunaria ARM64 运行环境，无需另装安卓模拟器即可直接启动 TTZL 与 Crownless；本版全面修复 Windows 非法文件名字符引起的战役点击卡死与根证书缺失问题，并落地 5 项全栈流畅度优化（不含 2.7 GB 原版游戏本体，老用户覆盖升级可保留原有游戏包与存档）。
+      </p>
+
+      <a class="btn-primary" id="btn-primary-dl" href="https://github.com/NikoNong/TTZL/releases" target="_blank" rel="noopener">
+        下载电脑版便携解压 / 覆盖升级包
+      </a>
+      <p class="btn-caption" id="primary-caption">正在读取版本信息...</p>
+
+      <div class="secondary-row">
+        <a class="btn-secondary" id="btn-setup-dl" href="https://github.com/NikoNong/TTZL/releases" target="_blank" rel="noopener">
+          Windows 安装包 (.exe)
+        </a>
+        <a class="btn-secondary" id="btn-source-dl" href="https://github.com/NikoNong/TTZL/releases" target="_blank" rel="noopener">
+          完整源码与交接归档 (.zip)
+        </a>
+      </div>
+
+      <div id="external-row" style="margin-top: 10px;" hidden>
+        <a class="btn-secondary" id="btn-external-dl" href="https://github.com/NikoNong/TTZL/releases" target="_blank" rel="noopener">
+          完整离线整包
+        </a>
+      </div>
+    </section>
+
+    <!-- 3. 安装与覆盖升级说明 -->
+    <section class="section">
+      <h2 class="sec-heading">安装与升级说明</h2>
+      <ol class="step-list">
+        <li><strong style="color: var(--text);">0.2.1 老用户升级：</strong>无需重下 2.7 GB 游戏本体。下载上方便携压缩包覆盖解压到原目录（或运行 <span class="mono-inline">Setup.exe</span> 安装至同一目录），原有 <span class="mono-inline">游戏包/</span> 与本地存档均自动保留。</li>
+        <li><strong style="color: var(--text);">全新部署使用：</strong>自备原版 <span class="mono-inline">TTZL.apk</span>（或 Crownless 的 <span class="mono-inline">.apks</span>）放入 <span class="mono-inline">游戏包/ttzl/</span>（或启动器主页点击「导入 / 更新」），直接运行 <span class="mono-inline">TTZL-Desktop.exe</span> 即可启动。</li>
+        <li><strong style="color: var(--text);">运行环境与诊断：</strong>已内置 Windows 根证书加载（支持联网/Firebase 配置读取）及 UTF-8 路径映射（兼容中文系统用户名）。如仍遇兼容或渲染异常，请点击启动器「导出诊断」提交 ZIP 日志包。</li>
+      </ol>
+    </section>
+
+    <!-- 4. 本轮修改 -->
+    <section class="section">
+      <h2 class="sec-heading">本轮修改</h2>
+      <ul class="bullet-list" id="changelog-list">
+        <li>正在加载更新日志...</li>
+      </ul>
+      <details class="subtle-details" id="group-details">
+        <summary>可直接发群的更新说明</summary>
+        <pre class="group-pre" id="group-copy-text"></pre>
+        <button class="inline-action" id="btn-copy-group" type="button">复制发群说明</button>
+      </details>
+    </section>
+
+    <!-- 5. 完整源码与补丁 -->
+    <section class="section">
+      <h2 class="sec-heading">完整源码与补丁</h2>
+      <p class="sec-desc">
+        完整源码归档包含 <span class="mono-inline">launcher/</span> Go 启动器源码、<span class="mono-inline">installer/</span> NSIS 脚本与清单校验工具、<span class="mono-inline">patches/</span> 维修补丁以及可零改动离线复现构建 <span class="mono-inline">lunaria.exe</span> 的 <span class="mono-inline">lunaria-corresponding-source.tar.gz</span>。
+      </p>
+      <a class="btn-secondary" id="btn-source-section-dl" href="https://github.com/NikoNong/TTZL/releases" target="_blank" rel="noopener">
+        下载完整源码与构建归档
+      </a>
+      <p class="btn-caption" id="source-caption">ZIP 归档 · 不含原版游戏 APK</p>
+    </section>
+
+    <!-- 底部折叠区：文件与校验值 + 历史版本追溯 -->
+    <section class="section">
+      <details class="subtle-details" id="checksums-details">
+        <summary>文件与校验值</summary>
+        <div class="checksum-list" id="checksum-list">
+          <p class="muted-note">正在读取校验值...</p>
+        </div>
+      </details>
+
+      <details class="subtle-details" id="history-details">
+        <summary>历史版本追溯</summary>
+        <div class="history-list" id="history-list">
+          <p class="muted-note">正在加载历史记录...</p>
+        </div>
+      </details>
+
+      <footer class="site-footer">
+        <span>TTZL DESKTOP</span>
+        <span>·</span>
+        <a href="https://github.com/NikoNong/TTZL" target="_blank" rel="noopener">GitHub 仓库</a>
+        <span>·</span>
+        <a href="https://github.com/NikoNong/TTZL/releases" target="_blank" rel="noopener">Releases</a>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtGB(bytes) {
+      return (Number(bytes || 0) / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+    }
+
+    function fmtMB(bytes) {
+      return (Number(bytes || 0) / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function fmtKB(bytes) {
+      return (Number(bytes || 0) / 1024).toFixed(1) + " KB";
+    }
+
+    function fmtHumanSize(bytes) {
+      const n = Number(bytes || 0);
+      if (n >= 1024 * 1024 * 1024) return fmtGB(n);
+      if (n >= 1024 * 1024) return fmtMB(n);
+      if (n >= 1024) return fmtKB(n);
+      return n + " B";
+    }
+
+    function pickAsset(assets, matcher) {
+      return (assets || []).find(a => matcher(String(a.filename || "").toLowerCase(), a)) || null;
+    }
+
+    function setAnchor(id, asset, labelText, fallbackTitle) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (labelText) el.textContent = labelText;
+      if (asset && asset.download_url) {
+        el.href = asset.download_url;
+        el.classList.remove("is-disabled");
+        el.removeAttribute("aria-disabled");
+        el.title = "";
+      } else {
+        el.removeAttribute("href");
+        el.classList.add("is-disabled");
+        el.setAttribute("aria-disabled", "true");
+        if (fallbackTitle) el.title = fallbackTitle;
+      }
+    }
+
+    async function copyRawText(text, btn) {
+      const old = btn.textContent;
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch (_) {}
+
+      if (!ok) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (_) {}
+      }
+
+      btn.textContent = ok ? "已复制" : "请手动复制";
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    }
+
+    function buildGroupShareText(rel, pagesUrl) {
+      const dateStr = String(rel.published_at_utc || "").slice(0, 10);
+      const lines = [
+        `TTZL Desktop ${rel.tag || ""} 更新说明` + (dateStr ? `（${dateStr}）` : ""),
+        "",
+        "更新亮点：",
+      ];
+      (rel.highlights || []).forEach(h => {
+        lines.push(`· ${h}`);
+      });
+      lines.push("", "更新内容：");
+      (rel.changelog || []).forEach((item, idx) => {
+        lines.push(`${idx + 1}. ${item}`);
+      });
+      lines.push(
+        "",
+        `下载与校验归档：${pagesUrl || "https://nikonong.github.io/TTZL/"}`,
+        "提示：本发行包不含 2.7 GB 原版游戏 APK；0.2.1 用户直接覆盖解压或安装即可保留原版游戏与存档。"
+      );
+      return lines.join("\n");
+    }
+
+    function renderChecksums(assets) {
+      const box = document.getElementById("checksum-list");
+      if (!box) return;
+      if (!assets || assets.length === 0) {
+        box.innerHTML = `<p class="muted-note">暂无校验信息。</p>`;
+        return;
+      }
+
+      const allLines = [];
+      const rowsHtml = assets.map((a, idx) => {
+        const sizeDisplay = `${fmtHumanSize(a.bytes)} (${Number(a.bytes || 0).toLocaleString()} B)` +
+          (a.hosted_on === "external_pending" ? " · 超 GitHub 2 GiB 上限，待回填外链" : "");
+        const sha = String(a.sha256 || "");
+        allLines.push(`${sha}  ${a.filename}`);
+        return `
+          <div class="checksum-row">
+            <div class="checksum-meta">
+              <span class="checksum-file">${esc(a.filename)}</span>
+              <span class="checksum-bytes">${esc(sizeDisplay)}</span>
+            </div>
+            <div class="checksum-hash-line">
+              <code class="checksum-hash" id="sha-val-${idx}">${esc(sha)}</code>
+              <button class="inline-action" type="button" data-copy-idx="${idx}">复制</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      box.innerHTML = rowsHtml + `
+        <div class="checksum-actions">
+          <button class="inline-action" type="button" id="btn-copy-all-sha">复制全部校验值</button>
+        </div>
+      `;
+
+      box.querySelectorAll("[data-copy-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = btn.getAttribute("data-copy-idx");
+          const val = document.getElementById("sha-val-" + i)?.textContent?.trim() || "";
+          copyRawText(val, btn);
+        });
+      });
+
+      const allBtn = document.getElementById("btn-copy-all-sha");
+      if (allBtn) {
+        allBtn.addEventListener("click", () => copyRawText(allLines.join("\n"), allBtn));
+      }
+    }
+
+    function renderHistory(olderReleases) {
+      const histEl = document.getElementById("history-list");
+      if (!histEl) return;
+
+      if (!olderReleases || olderReleases.length === 0) {
+        histEl.innerHTML = `<p class="muted-note">当前为首个公开发布版本，后续更新后旧版本将自动归档在此。</p>`;
+        return;
+      }
+
+      histEl.innerHTML = olderReleases.map(r => {
+        const dateStr = String(r.published_at_utc || "").slice(0, 10) || "—";
+        const notes = (r.changelog || []).map(n => `<li>${esc(n)}</li>`).join("");
+        const links = (r.assets || []).filter(a => a.download_url).map(a =>
+          `<a href="${esc(a.download_url)}" target="_blank" rel="noopener">${esc(a.filename)} (${esc(fmtHumanSize(a.bytes))})</a>`
+        ).join("");
+        return `
+          <details class="history-item">
+            <summary>
+              <span class="hist-left mono-inline">${esc(r.tag)}</span>
+              <span class="hist-date">${esc(dateStr)}</span>
+            </summary>
+            <div class="hist-body">
+              ${notes ? `<ul class="bullet-list">${notes}</ul>` : ""}
+              ${links ? `<div class="hist-links">${links}</div>` : ""}
+            </div>
+          </details>
+        `;
+      }).join("");
+    }
+
+    async function boot() {
+      try {
+        const res = await fetch("./releases.json?ts=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const releases = Array.isArray(data.releases) ? data.releases : [];
+        if (releases.length === 0) {
+          document.getElementById("changelog-list").innerHTML = "<li>releases.json 尚未包含版本数据。</li>";
+          return;
+        }
+
+        const latest = releases[0];
+        const older = releases.slice(1);
+        const assets = Array.isArray(latest.assets) ? latest.assets : [];
+
+        const shortTitle = String(latest.title || "").replace(/^TTZL\s*Desktop\s*/i, "").trim() || String(latest.tag || "");
+        const hlText = Array.isArray(latest.highlights) && latest.highlights.length
+          ? " · " + latest.highlights.slice(0, 3).join(" / ")
+          : "";
+        document.getElementById("hero-eyebrow").textContent = `${shortTitle} · ${String(latest.engine || "Lunaria ARM64 + ANGLE D3D11")}${hlText}`;
+        document.getElementById("hero-version").textContent = String(latest.tag || latest.version || "");
+
+        const portableAsset = pickAsset(assets, name => name.includes("portable") && name.endsWith(".zip"));
+        const setupAsset = pickAsset(assets, name => name.includes("setup") && name.endsWith(".exe"));
+        const sourceAsset = pickAsset(assets, name => name.includes("source") && name.endsWith(".zip"));
+        const externalAsset = pickAsset(assets, (_name, a) => a.hosted_on === "external_pending" || a.hosted_on === "external_mirror");
+
+        setAnchor("btn-primary-dl", portableAsset, "下载电脑版便携解压 / 覆盖升级包 (ZIP)");
+        document.getElementById("primary-caption").textContent = portableAsset
+          ? `${fmtMB(portableAsset.bytes)} · 内含 TTZL-Desktop.exe + 安装器 + 优化版 Lunaria x64 运行环境（不含原版 APK）`
+          : "便携包暂不可用";
+
+        setAnchor(
+          "btn-setup-dl",
+          setupAsset,
+          setupAsset ? `Windows 安装包 · ${fmtMB(setupAsset.bytes)}` : "Windows 安装包 (.exe)"
+        );
+        setAnchor(
+          "btn-source-dl",
+          sourceAsset,
+          sourceAsset ? `源码与交接归档 · ${fmtMB(sourceAsset.bytes)}` : "完整源码归档 (.zip)"
+        );
+
+        const extRow = document.getElementById("external-row");
+        if (externalAsset) {
+          extRow.hidden = false;
+          const extLabel = externalAsset.download_url
+            ? `${externalAsset.filename} (${fmtGB(externalAsset.bytes)})`
+            : `${externalAsset.filename} (${fmtGB(externalAsset.bytes)}) · 超 2 GiB 上限待传外链`;
+          setAnchor(
+            "btn-external-dl",
+            externalAsset.download_url ? externalAsset : null,
+            extLabel,
+            "超过 GitHub Releases 2 GiB 单文件上限，严禁私自分卷；外链传妥后通过 tools/publish_release.py --external-asset 一键回填。"
+          );
+        } else {
+          extRow.hidden = true;
+        }
+
+        setAnchor("btn-source-section-dl", sourceAsset, "下载完整源码与构建归档");
+        document.getElementById("source-caption").textContent = sourceAsset
+          ? `${fmtMB(sourceAsset.bytes)} · 含 Go 启动器、NSIS 安装脚本、两轮补丁与 Lunaria 可复现源码`
+          : "完整源码归档暂不可用";
+
+        const changelog = Array.isArray(latest.changelog) ? latest.changelog : [];
+        document.getElementById("changelog-list").innerHTML = changelog.length
+          ? changelog.map(item => `<li>${esc(item)}</li>`).join("")
+          : "<li>暂无更新条目。</li>";
+
+        const groupPre = document.getElementById("group-copy-text");
+        const shareTxt = buildGroupShareText(latest, data.pages_url);
+        groupPre.textContent = shareTxt;
+        const copyGroupBtn = document.getElementById("btn-copy-group");
+        copyGroupBtn.addEventListener("click", () => copyRawText(shareTxt, copyGroupBtn));
+
+        renderChecksums(assets);
+        renderHistory(older);
+      } catch (err) {
+        document.getElementById("primary-caption").textContent = "加载版本清单失败：" + err.message;
+        document.getElementById("changelog-list").innerHTML = `<li>无法读取 releases.json：${esc(err.message)}</li>`;
+      }
+    }
+
+    boot();
+  </script>
+</body>
+</html>

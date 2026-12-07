@@ -1,0 +1,30 @@
+{
+  "checkedAt": "2026-12-03",
+  "method": "Official Debian packages extracted into a user-owned directory; no system installation",
+  "environment": "Debian 13 trixie amd64",
+  "helperAvailable": false,
+  "sudoAvailable": false,
+  "version": "NSIS 3.11-1",
+  "root": "/dev/shm/ttzl-pc/nsis",
+  "packages": [
+    {
+      "name": "nsis_3.11-1_amd64.deb",
+      "url": "https://deb.debian.org/debian/pool/main/n/nsis/nsis_3.11-1_amd64.deb",
+      "metadata": "https://packages.debian.org/trixie/amd64/nsis/download",
+      "bytes": 568816,
+      "sha256": "e6eb6ffb70f0df09e95dedb2d2cf55ad3c2679f7c2ae357d0c00cc4c83178690"
+    },
+    {
+      "name": "nsis-common_3.11-1_all.deb",
+      "url": "https://deb.debian.org/debian/pool/main/n/nsis/nsis-common_3.11-1_all.deb",
+      "metadata": "https://packages.debian.org/trixie/all/nsis-common/download",
+      "bytes": 1168188,
+      "sha256": "103a3284c1a5356efa0aba90fdfc391c3cde8e7df8726377cef0f98471584047"
+    }
+  ],
+  "licenses": ["https://nsis.sourceforge.io/License", "https://go.dev/LICENSE"],
+  "documentation": ["https://nsis.sourceforge.io/Docs/Chapter3.html", "https://nsis.sourceforge.io/Docs/Chapter4.html"],
+  "compression": "zlib",
+  "signing": "No certificate or code signing was used",
+  "runtimeValidation": "Not run on Windows; compilation and static checks only"
+}

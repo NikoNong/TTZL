@@ -1,0 +1,19 @@
+TTZL Desktop 0.2.2 — 修复与验证记录
+
+一、本版重点修复（第一轮 Windows Bug 修复）
+1. Windows 非法文件名字符编码映射（lunaria_windows.c）：对 Android guest 文件名中的 : < > " | ? * 及尾随点/空格执行 Unicode PUA 双向转码，根治 Firebase Remote Config / Installations（含冒号路径）及战役存档读写失败引起的点击战役无响应/卡死，并同步修正中文路径 statfs/disk_info。
+2. Windows 系统根证书导入（luna_certs.c / dvm_net.c）：枚举 Windows CryptoAPI CERT_SYSTEM_STORE_CURRENT_USER + LOCAL_MACHINE "ROOT" 存储注入 OpenSSL X509_STORE，消除 SSL 握手失败。
+
+二、本版 5 项全栈流畅度优化（第二轮性能优化）
+1. Go 启动器诊断引擎（session.go / runtime.go）：改为持久日志文件句柄 + 每 64 KiB/250ms 周期 Sync + 64 KiB 管道读取缓冲，消除每秒数千行日志触发的百万次 CreateFile/FlushFileBuffers 阻塞。
+2. Loader 路径编码与运行库预加载（loader.c / arm_exec.cpp）：统一切换至 UTF-8 宿主 I/O（luna_file_infoat / luna_file_fopen / luna_file_fclose / luna_file_open）避免中文用户名路径失效，并在 a64_preload_platform_libs 预加载 libm.so 与 libz.so 降低 JIT SVC 退出。
+3. ARM64 热点 SVC 叶子快路径与 GLES 状态缓存（arm_exec.cpp）：新增 SVC_STRPBRK / SVC_ATOF 锁外/叶子快速路径，以及 8 个高频 GLES API 线程亲和叶子快路径与 O(1) Texture2D/TexParameteri 去重缓存（EGL 上下文切换及 swap 后严格失效保持一致性）。
+4. 全屏 Surface 零开销 Overlay 抑制（dvm_android_ui.h）：全屏 SurfaceView 且无悬浮窗/可见 Overlay 时跳过 HTML/CSS 全屏重绘提交（LUNARIA_FORCE_OVERLAY 可恢复调试）。
+5. 1 ms 系统计时器精度（lunaria_windows.c）：初始化阶段申请 timeBeginPeriod(1)（退出时 timeEndPeriod(1)），改善帧泵 Wait/sleep 从 15.6 ms 粒度降至约 1 ms。
+
+三、已完成验证与未覆盖范围
+- Go 启动器：6 个可测包 go test -count=1 ./... 全通过；交叉编译 64 位 GUI 启动器 TTZL-Desktop.exe (8,377,344 B)。
+- Lunaria x64：重编并校验 objdump -p PE DLL 导入闭合（含 CRYPT32.dll / WINMM.dll）；Wine 9.0 运行 C 单元测试通过全部 5 项断言（含 rc=125 根证书、中文路径 statfs/syslib 读取与 1 ms 计时器调优）。
+- 打包器与清单：runtime_manifest.py (79 文件 / 54,910,537 B)、installer/test_installer.py (12/12 OK)、build.sh 内含 verify-installer.py 校验全部通过。
+- 注意：以上验证在 Linux / Wine 环境下完成；未在物理 Windows 硬件 GPU 电脑执行完整 3D 战役实玩回归，请在本地 Windows 10/11 实机最终确认帧率与画面表现。
+

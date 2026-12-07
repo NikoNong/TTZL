@@ -1,0 +1,863 @@
+diff --git a/Makefile b/Makefile
+index df4bd6a..30960a5 100644
+--- a/Makefile
++++ b/Makefile
+@@ -262,7 +262,7 @@ CPPFLAGS += -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00
+ # Unicode data is compiled in; Windows supplies timezone and code-page APIs.
+ HOST_CHARSET_LIBS =
+ WINDOWS_ENTRY_FLAGS = -municode
+-HOST_NATIVE_LIBS = -lonecore -lws2_32 -ladvapi32 -lpsapi -lwinmm -lntdll -lgdi32 -liphlpapi -lregex
++HOST_NATIVE_LIBS = -lonecore -lws2_32 -ladvapi32 -lpsapi -lwinmm -lntdll -lgdi32 -liphlpapi -lcrypt32 -lregex
+ WINDOWS_CMAKE_GENERATOR ?= Ninja
+ # FMT_CONSTEVAL=: bundled fmt 10.x fails Clang 20+ consteval checks (same as Darwin).
+ DYNARMIC_CMAKE_FLAGS += -G "$(WINDOWS_CMAKE_GENERATOR)" \
+@@ -3739,7 +3739,7 @@ web-services-test: lunaria $(BUILD_DIR)/egl-thread/code/classes.dex $(BUILD_DIR)
+ certs-cache-test: $(BUILD_DIR)/test_certs_cache
+ 	$(BUILD_DIR)/test_certs_cache
+ $(BUILD_DIR)/test_certs_cache: test/certs_cache_test.c src/luna_certs.c src/lunaria_file.h $(LUNA_OS_OBJ) | $(BUILD_DIR)
+-	$(CC) -std=c11 -g -O1 -D_GNU_SOURCE -Isrc $(CPPFLAGS) test/certs_cache_test.c src/luna_certs.c $(LUNA_OS_OBJ) $(HOST_CRYPTO_LIBS) $(HOST_WINDOW_LIBS) $(HOST_AUDIO_LIBS) $(HOST_SYSTEM_DL_LIBS) $(HOST_GL_LIBS) -lm -o $@
++	$(CC) -std=c11 -g -O1 -D_GNU_SOURCE -Isrc $(CPPFLAGS) test/certs_cache_test.c src/luna_certs.c $(LUNA_OS_OBJ) $(HOST_CRYPTO_LIBS) $(HOST_WINDOW_LIBS) $(HOST_AUDIO_LIBS) $(HOST_SYSTEM_DL_LIBS) $(HOST_GL_LIBS) $(HOST_NATIVE_LIBS) -lm -o $@
+ 
+ $(eval $(call GUEST_ABI_TEST,jni_direct_buffer_race,test/jni_direct_buffer_race_test.c,$(ABI32_CC),-std=c11))
+ $(eval $(call GUEST_ABI_TEST,alooper_vsync,test/alooper_vsync_test.c,$(ABI32_CC),-std=c11))
+diff --git a/src/dvm/dvm_net.c b/src/dvm/dvm_net.c
+index 6cb8c2b..e51fc44 100644
+--- a/src/dvm/dvm_net.c
++++ b/src/dvm/dvm_net.c
+@@ -15,6 +15,7 @@
+ 
+ #include "dvm/dvm_net.h"
+ #include "lunaria_os.h"
++#include "lunaria_file.h"
+ 
+ #include <errno.h>
+ #ifndef _WIN32
+@@ -458,7 +459,7 @@ static bool connect_to(const struct url *u, int timeout_ms, struct stream *s,
+   SSL_CTX_set_options(s->ctx, SSL_OP_NO_SSLv3);
+   /* Verify against the host's trust store.  A silent no-verify fallback would
+    * make every MITM look like a working connection. */
+-  SSL_CTX_set_default_verify_paths(s->ctx);
++  luna_certs_load_system_store(s->ctx);
+   SSL_CTX_set_verify(s->ctx, SSL_VERIFY_PEER, NULL);
+ 
+   s->ssl = SSL_new(s->ctx);
+@@ -1485,7 +1486,7 @@ struct dvm_tls *dvm_tls_connect_cancel(int fd, const char *host, int verify,
+   }
+   SSL_CTX_set_options(t->ctx, SSL_OP_NO_SSLv3);
+   if (verify & DVM_TLS_VERIFY_CHAIN) {
+-    SSL_CTX_set_default_verify_paths(t->ctx);
++    luna_certs_load_system_store(t->ctx);
+     SSL_CTX_set_verify(t->ctx, SSL_VERIFY_PEER, NULL);
+   } else {
+     SSL_CTX_set_verify(t->ctx, SSL_VERIFY_NONE, NULL);
+@@ -1583,7 +1584,7 @@ struct dvm_tls_engine *dvm_tls_engine_new(bool client, const char *host, int ver
+   if (!e->ctx) goto fail;
+   SSL_CTX_set_options(e->ctx, SSL_OP_NO_SSLv3);
+   if (verify & DVM_TLS_VERIFY_CHAIN) {
+-    SSL_CTX_set_default_verify_paths(e->ctx);
++    luna_certs_load_system_store(e->ctx);
+     SSL_CTX_set_verify(e->ctx, SSL_VERIFY_PEER, NULL);
+   } else {
+     SSL_CTX_set_verify(e->ctx, SSL_VERIFY_NONE, NULL);
+diff --git a/src/dvm/dvm_runtime.c b/src/dvm/dvm_runtime.c
+index 1536615..6ddd0e7 100644
+--- a/src/dvm/dvm_runtime.c
++++ b/src/dvm/dvm_runtime.c
+@@ -36244,10 +36244,12 @@ static void prefs_mkdir_p(const char *path)
+   char buf[DVM_PATH_MAX];
+   snprintf(buf, sizeof buf, "%s", path);
+   for (char *p = buf + 1; *p; ++p) {
+-    if (*p != '/') continue;
++    if (*p != '/' && *p != '\\') continue;
++    if (p == buf + 2 && buf[1] == ':') continue;
++    char sep = *p;
+     *p = '\0';
+     (void)luna_file_mkdir(buf, 0777);
+-    *p = '/';
++    *p = sep;
+   }
+   (void)luna_file_mkdir(buf, 0777);
+ }
+@@ -51425,7 +51427,7 @@ static bool acct_open(struct acct_db *db, bool write)
+     db->lock = -1;
+     return false;
+   }
+-  FILE *fp = fopen(db->path, "r");
++  FILE *fp = luna_file_fopen(db->path, "r");
+   char line[8192];
+   while (fp && fgets(line, sizeof line, fp)) {
+     char *save = NULL, *tok = strtok_r(line, "\t\r\n", &save);
+@@ -51467,7 +51469,7 @@ static bool acct_commit(struct acct_db *db)
+ {
+   char tmp[PATH_MAX + 8];
+   snprintf(tmp, sizeof tmp, "%s.new", db->path);
+-  FILE *fp = fopen(tmp, "w");
++  FILE *fp = luna_file_fopen(tmp, "w");
+   if (!fp) return false;
+   for (size_t i = 0; i < db->n; ++i) {
+     fputc(db->r[i].kind, fp);
+@@ -51479,7 +51481,7 @@ static bool acct_commit(struct acct_db *db)
+   }
+   const bool ok = fflush(fp) == 0 && luna_file_sync(fileno(fp), 0) == 0;
+   fclose(fp);
+-  return ok && rename(tmp, db->path) == 0;
++  return ok && luna_file_rename(tmp, db->path) == 0;
+ }
+ static bool acct_add(struct acct_db *db, char kind, const char *a, const char *b, const char *c, const char *d)
+ {
+diff --git a/src/dvm/dvm_sqlite.c b/src/dvm/dvm_sqlite.c
+index 13e8e08..e5eba40 100644
+--- a/src/dvm/dvm_sqlite.c
++++ b/src/dvm/dvm_sqlite.c
+@@ -28,6 +28,7 @@
+ #include "dvm/dvm_internal.h"
+ #include "arm_exec.h"
+ #include "lunaria_os.h"
++#include "lunaria_file.h"
+ #include "luna_google.h"
+ #include <pthread.h>
+ 
+@@ -39,12 +40,7 @@
+ #include <string.h>
+ #include <sys/stat.h>
+ 
+-#ifdef _WIN32
+-#include <direct.h>
+-#define LUNA_MKDIR(p) _mkdir(p)
+-#else
+-#define LUNA_MKDIR(p) mkdir((p), 0771)
+-#endif
++#define LUNA_MKDIR(p) luna_file_mkdir((p), 0771)
+ 
+ #define ARG(i) (((i) < nargs) ? args[i] : (union dvm_value){ 0 })
+ #define RETI(v) do { out->i = (int32_t)(v); return true; } while (0)
+@@ -315,10 +311,12 @@ static void sq_make_parent_dirs(const char *path)
+   char dir[1024];
+   snprintf(dir, sizeof dir, "%s", path);
+   for (char *p = dir + 1; *p; ++p) {
+-    if (*p != '/') continue;
++    if (*p != '/' && *p != '\\') continue;
++    if (p == dir + 2 && dir[1] == ':') continue;
++    char sep = *p;
+     *p = '\0';
+     (void)LUNA_MKDIR(dir);
+-    *p = '/';
++    *p = sep;
+   }
+ }
+ 
+diff --git a/src/luna_certs.c b/src/luna_certs.c
+index f0514c4..9d29fc6 100644
+--- a/src/luna_certs.c
++++ b/src/luna_certs.c
+@@ -6,7 +6,15 @@
+ #include <stdlib.h>
+ #include <openssl/err.h>
+ #include <openssl/pem.h>
++#include <openssl/ssl.h>
+ #include <openssl/x509.h>
++#ifdef _WIN32
++#ifndef WIN32_LEAN_AND_MEAN
++#define WIN32_LEAN_AND_MEAN
++#endif
++#include <windows.h>
++#include <wincrypt.h>
++#endif
+ 
+ FILE *luna_certs_open_system_bundle(void)
+ {
+@@ -18,8 +26,63 @@ FILE *luna_certs_open_system_bundle(void)
+     FILE *file=luna_file_fopen(files[i],"rb");
+     if(file)return file;
+   }
++#ifdef _WIN32
++  HCERTSTORE store=CertOpenSystemStoreW(0,L"ROOT");
++  if(store) {
++    FILE *file=luna_file_tmpfile();
++    int count=0;
++    if(file) {
++      PCCERT_CONTEXT item=NULL;
++      while((item=CertEnumCertificatesInStore(store,item))!=NULL) {
++        if(!(item->dwCertEncodingType&X509_ASN_ENCODING) ||
++           !item->pbCertEncoded || item->cbCertEncoded==0)
++          continue;
++        const unsigned char *der=item->pbCertEncoded;
++        X509 *cert=d2i_X509(NULL,&der,(long)item->cbCertEncoded);
++        if(!cert) continue;
++        if(PEM_write_X509(file,cert)) ++count;
++        X509_free(cert);
++      }
++      ERR_clear_error();
++      if(count>0 && fflush(file)==0 && fseek(file,0,SEEK_SET)==0) {
++        CertCloseStore(store,0);
++        return file;
++      }
++      fclose(file);
++    }
++    CertCloseStore(store,0);
++  }
++#endif
+   return NULL;
+ }
++int luna_certs_load_system_store(struct ssl_ctx_st *ctx)
++{
++  if(!ctx)return -1;
++  SSL_CTX_set_default_verify_paths(ctx);
++#ifdef _WIN32
++  int count=0;
++  HCERTSTORE store=CertOpenSystemStoreW(0,L"ROOT");
++  if(store) {
++    X509_STORE *xstore=SSL_CTX_get_cert_store(ctx);
++    PCCERT_CONTEXT item=NULL;
++    while(xstore && (item=CertEnumCertificatesInStore(store,item))!=NULL) {
++      if(!(item->dwCertEncodingType&X509_ASN_ENCODING) ||
++         !item->pbCertEncoded || item->cbCertEncoded==0)
++        continue;
++      const unsigned char *der=item->pbCertEncoded;
++      X509 *cert=d2i_X509(NULL,&der,(long)item->cbCertEncoded);
++      if(!cert) continue;
++      if(X509_STORE_add_cert(xstore,cert)) ++count;
++      X509_free(cert);
++    }
++    CertCloseStore(store,0);
++  }
++  ERR_clear_error();
++  return count;
++#else
++  return 0;
++#endif
++}
+ static int write_hash(X509 *cert,unsigned long hash,const char *directory)
+ {
+   for(unsigned suffix=0;;++suffix) {
+diff --git a/src/lunaria_file.c b/src/lunaria_file.c
+index 333ef39..f49f52d 100644
+--- a/src/lunaria_file.c
++++ b/src/lunaria_file.c
+@@ -552,6 +552,13 @@ done:
+   sym_leave();
+   return result;
+ }
++static int sym_is_absolute(const char *p)
++{
++  if (!p || !p[0]) return 0;
++  if (p[0]=='/' || p[0]=='\\') return 1;
++  return (((p[0]>='A' && p[0]<='Z') || (p[0]>='a' && p[0]<='z')) &&
++          p[1]==':' && (p[2]=='/' || p[2]=='\\'));
++}
+ static int sym_resolve(const char *path,char *out,size_t cap,int follow)
+ {
+   if (!path) {
+@@ -607,7 +614,7 @@ restart:
+       }
+       char next[SYM_PATH],mapped[SYM_PATH];
+       const char *dest=target;
+-      int absolute=target[0]=='/' || (target[0] && target[1]==':');
++      int absolute=sym_is_absolute(target);
+       if (absolute && path_mapper) {
+         dest=path_mapper(target,mapped,sizeof mapped);
+         if (!dest) return -1;
+@@ -656,29 +663,7 @@ int luna_symlink_resolve(const char *path,char *out,size_t cap,int follow)
+ static int sym_fd_path(int fd,char *out,size_t cap)
+ {
+ #ifdef _WIN32
+-  wchar_t wide[SYM_PATH];
+-  intptr_t h=_get_osfhandle(fd);
+-  if (h==-1) {
+-    errno=EBADF;
+-    return -1;
+-  }
+-  DWORD n=GetFinalPathNameByHandleW((HANDLE)h,wide,SYM_PATH,FILE_NAME_NORMALIZED);
+-  if (!n || n>=SYM_PATH) {
+-    errno=EBADF;
+-    return -1;
+-  }
+-  const wchar_t *p=wide;
+-  if (!wcsncmp(p,L"\\\\?\\UNC\\",8)) {
+-    p+=6;
+-    wide[6]=L'\\';
+-  }
+-  else if (!wcsncmp(p,L"\\\\?\\",4)) p+=4;
+-  if (!WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,p,-1,out,(int)cap,NULL,NULL)) {
+-    errno=ENAMETOOLONG;
+-    return -1;
+-  }
+-  for (char *s=out; *s; ++s) if (*s=='\\') *s='/';
+-  return 0;
++  return luna_os_fd_path(fd,out,cap);
+ #elif defined(__APPLE__)
+   char name[PATH_MAX];
+   if (fcntl(fd,F_GETPATH,name)) return -1;
+@@ -702,7 +687,7 @@ static int sym_at(int fd,const char *path,char *out)
+     errno=EFAULT;
+     return -1;
+   }
+-  if (fd==LUNA_AT_FDCWD || path[0]=='/' || (path[0] && path[1]==':')) return sym_copy(out,SYM_PATH,path);
++  if (fd==LUNA_AT_FDCWD || sym_is_absolute(path)) return sym_copy(out,SYM_PATH,path);
+   luna_file_info info;
+   if (luna_file_fd_info(fd,&info)) return -1;
+   if ((info.mode&0170000)!=0040000) {
+@@ -721,16 +706,23 @@ static int sym_at(int fd,const char *path,char *out)
+ static int sym_publish(const char *from,const char *to)
+ {
+ #ifdef _WIN32
+-  wchar_t a[SYM_PATH],b[SYM_PATH];
+-  if (!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,from,-1,a,SYM_PATH) ||
+-      !MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,to,-1,b,SYM_PATH)) {
+-    errno=EINVAL;
++  wchar_t *a = luna_win_path_wide(from, LUNA_AT_FDCWD);
++  if (!a) return -1;
++  wchar_t *b = luna_win_path_wide(to, LUNA_AT_FDCWD);
++  if (!b) {
++    int saved = errno;
++    free(a);
++    errno = saved;
+     return -1;
+   }
+-  if (MoveFileExW(a,b,0)) return 0;
+-  DWORD e=GetLastError();
+-  errno=e==ERROR_ALREADY_EXISTS || e==ERROR_FILE_EXISTS ? EEXIST :
+-        e==ERROR_ACCESS_DENIED ? EACCES : e==ERROR_PATH_NOT_FOUND ? ENOENT : EIO;
++  BOOL ok = MoveFileExW(a, b, 0);
++  DWORD e = ok ? 0 : GetLastError();
++  free(a);
++  free(b);
++  if (ok) return 0;
++  errno = e==ERROR_ALREADY_EXISTS || e==ERROR_FILE_EXISTS ? EEXIST :
++          e==ERROR_ACCESS_DENIED ? EACCES :
++          (e==ERROR_PATH_NOT_FOUND || e==ERROR_FILE_NOT_FOUND) ? ENOENT : EIO;
+   return -1;
+ #elif defined(__linux__) && defined(SYS_renameat2)
+   if (!syscall(SYS_renameat2,AT_FDCWD,from,AT_FDCWD,to,1)) return 0;
+@@ -992,7 +984,9 @@ int luna_symlink_mkdir(const char *path,unsigned mode)
+   }
+   if (sym_copy(name,sizeof name,path)) goto done;
+   size_t n=strlen(name);
+-  while (n>1 && name[n-1]=='/' && !(n==3 && name[1]==':')) name[--n]=0;
++  while (n>1 && name[n-1]=='/' &&
++         !(n==3 && ((name[0]>='A'&&name[0]<='Z')||(name[0]>='a'&&name[0]<='z')) && name[1]==':'))
++    name[--n]=0;
+   if (!sym_resolve(name,actual,sizeof actual,0)) {
+     int link=sym_probe(actual,metadata,target);
+     luna_file_info existing;
+@@ -1064,15 +1058,11 @@ int luna_symlink_link(const char *from,const char *to)
+ static int sym_host_stat(const char *path,struct stat *info)
+ {
+ #ifdef _WIN32
+-  int count=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,path,-1,NULL,0);
+-  if(!count) { errno=EILSEQ;return -1; }
+-  wchar_t *wide=malloc((size_t)count*sizeof *wide);
+-  if(!wide)return -1;
+-  if(!MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,path,-1,wide,count)) {
+-    free(wide);errno=EILSEQ;return -1;
+-  }
+-  int result=wstat(wide,info),saved=errno;
+-  free(wide);errno=saved;
++  wchar_t *wide = luna_win_path_wide(path, LUNA_AT_FDCWD);
++  if (!wide) return -1;
++  int result = wstat(wide, info), saved = errno;
++  free(wide);
++  errno = saved;
+   return result;
+ #else
+   return stat(path,info);
+diff --git a/src/lunaria_file.h b/src/lunaria_file.h
+index 2ebb1d5..010b607 100644
+--- a/src/lunaria_file.h
++++ b/src/lunaria_file.h
+@@ -81,6 +81,10 @@ luna_directory *luna_symlink_directory_open(const char *path);
+ luna_directory *luna_symlink_directory_open_fd(int fd);
+ luna_directory_entry *luna_symlink_directory_read(luna_directory *dir);
+ int luna_symlink_directory_close(luna_directory *dir);
++#ifdef _WIN32
++#include <wchar.h>
++wchar_t *luna_win_path_wide(const char *path, int dirfd);
++#endif
+ /* Device directories created before Android application processes. */
+ int luna_android_fs_prepare(const char *root);
+ int luna_android_fs_inode(const char *guest_path, luna_file_info *info);
+@@ -91,6 +95,9 @@ FILE *luna_certs_open_system_bundle(void);
+ /* Existing directory, PEM input. Both OpenSSL hash generations are indexed;
+  * collisions get consecutive suffixes. Returns certificate count or -1. */
+ int luna_certs_make_hash_cache(FILE *source,const char *directory);
++struct ssl_ctx_st;
++/* Load host root CAs into an OpenSSL SSL_CTX (default paths + Windows ROOT store). */
++int luna_certs_load_system_store(struct ssl_ctx_st *ctx);
+ 
+ /* ---- Read-ahead for immutable assets ---- */
+ 
+diff --git a/src/lunaria_windows.c b/src/lunaria_windows.c
+index 375eddf..ef8839b 100644
+--- a/src/lunaria_windows.c
++++ b/src/lunaria_windows.c
+@@ -50,6 +50,8 @@ size_t luna_os_stack_remaining(void)
+ }
+ 
+ static wchar_t *luna_file_wide(const char *path);
++static wchar_t *luna_file_path_wide(const char *path, int dirfd);
++static void luna_file_wide_decode_in_place(wchar_t *s, size_t n);
+ static SOCKET lookup(int fd);
+ static SRWLOCK socket_lock = SRWLOCK_INIT;
+ static void file_description_forget(int fd, HANDLE handle);
+@@ -893,10 +895,11 @@ int luna_os_fd_path(int fd, char *buf, size_t bufsz)
+   /* All host paths in the runtime are UTF-8 with forward slashes. The ANSI
+    * API loses non-ACP names, and a raw drive-letter path must not be mistaken
+    * for a socket label by guest /proc descriptor projection. */
+-  const wchar_t *path = wide;
++  wchar_t *path = wide;
+   size_t prefix = 0;
+   if (!wcsncmp(path, L"\\\\?\\UNC\\", 8)) { path += 8; prefix = 2; }
+   else if (!wcsncmp(path, L"\\\\?\\", 4)) path += 4;
++  luna_file_wide_decode_in_place(path, wcslen(path));
+   int bytes = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, path, -1, NULL, 0, NULL, NULL);
+   if (!bytes || (size_t)bytes + prefix > bufsz) {
+     free(wide);
+@@ -1261,25 +1264,43 @@ int luna_os_mem_info(uint64_t *total_bytes, uint64_t *avail_bytes)
+ 
+ static int luna_win_statfs(const char *path, luna_os_fs_info *out, int verify)
+ {
+-  char absolute[32768], volume[32768];
++  wchar_t *wide = NULL, *absolute = NULL, *volume = NULL;
+   ULARGE_INTEGER avail, total, freeb;
+   DWORD sectors, bytes, free_clusters, clusters, serial, names, flags;
+   if (!path || !out) {
+     errno = EINVAL;
+     return -1;
+   }
+-  if (verify && GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) goto fail;
+-  DWORD n = GetFullPathNameA(path, sizeof absolute, absolute, NULL);
++  wide = luna_file_path_wide(path, LUNA_AT_FDCWD);
++  if (!wide) return -1;
++  if (verify && GetFileAttributesW(wide) == INVALID_FILE_ATTRIBUTES) goto fail;
++  DWORD n = GetFullPathNameW(wide, 0, NULL, NULL);
+   if (!n) goto fail;
+-  if (n >= sizeof absolute) {
++  if (n > 32768) {
++    free(wide);
+     errno = ENAMETOOLONG;
+     return -1;
+   }
+-  if (!GetVolumePathNameA(absolute, volume, sizeof volume) ||
+-      !GetDiskFreeSpaceExA(volume, &avail, &total, &freeb) ||
+-      !GetDiskFreeSpaceA(volume, &sectors, &bytes, &free_clusters, &clusters) ||
+-      !GetVolumeInformationA(volume, NULL, 0, &serial, &names, &flags, NULL, 0))
++  size_t vcap = (size_t)n + 4;
++  absolute = (wchar_t *)malloc((size_t)n * sizeof *absolute);
++  volume = (wchar_t *)malloc(vcap * sizeof *volume);
++  if (!absolute || !volume) {
++    free(wide);
++    free(absolute);
++    free(volume);
++    errno = ENOMEM;
++    return -1;
++  }
++  DWORD got = GetFullPathNameW(wide, n, absolute, NULL);
++  if (!got || got >= n) goto fail;
++  if (!GetVolumePathNameW(absolute, volume, (DWORD)vcap) ||
++      !GetDiskFreeSpaceExW(volume, &avail, &total, &freeb) ||
++      !GetDiskFreeSpaceW(volume, &sectors, &bytes, &free_clusters, &clusters) ||
++      !GetVolumeInformationW(volume, NULL, 0, &serial, &names, &flags, NULL, 0))
+     goto fail;
++  free(wide);
++  free(absolute);
++  free(volume);
+   memset(out, 0, sizeof *out);
+   uint64_t cluster_bytes = (uint64_t)sectors * bytes;
+   if (!cluster_bytes) {
+@@ -1296,28 +1317,38 @@ static int luna_win_statfs(const char *path, luna_os_fs_info *out, int verify)
+   out->f_flag = 2 | ((flags & FILE_READ_ONLY_VOLUME) ? 1 : 0);
+   return 0;
+ fail:
+-  switch (GetLastError()) {
+-  case ERROR_FILE_NOT_FOUND:
+-  case ERROR_PATH_NOT_FOUND:
+-  case ERROR_INVALID_DRIVE:
+-    errno = ENOENT;
+-    break;
+-  case ERROR_ACCESS_DENIED:
+-    errno = EACCES;
+-    break;
+-  case ERROR_INVALID_HANDLE:
+-    errno = EBADF;
+-    break;
+-  case ERROR_NOT_ENOUGH_MEMORY:
+-  case ERROR_OUTOFMEMORY:
+-    errno = ENOMEM;
+-    break;
+-  case ERROR_FILENAME_EXCED_RANGE:
+-    errno = ENAMETOOLONG;
+-    break;
+-  default:
+-    errno = EIO;
+-    break;
++  {
++    DWORD err = GetLastError();
++    free(wide);
++    free(absolute);
++    free(volume);
++    switch (err) {
++    case ERROR_FILE_NOT_FOUND:
++    case ERROR_PATH_NOT_FOUND:
++    case ERROR_INVALID_DRIVE:
++      errno = ENOENT;
++      break;
++    case ERROR_ACCESS_DENIED:
++      errno = EACCES;
++      break;
++    case ERROR_INVALID_HANDLE:
++      errno = EBADF;
++      break;
++    case ERROR_INVALID_PARAMETER:
++    case ERROR_INVALID_NAME:
++      errno = EINVAL;
++      break;
++    case ERROR_NOT_ENOUGH_MEMORY:
++    case ERROR_OUTOFMEMORY:
++      errno = ENOMEM;
++      break;
++    case ERROR_FILENAME_EXCED_RANGE:
++      errno = ENAMETOOLONG;
++      break;
++    default:
++      errno = EIO;
++      break;
++    }
+   }
+   return -1;
+ }
+@@ -1338,7 +1369,16 @@ int luna_os_disk_info(const char *path, uint64_t *total_bytes,
+                       uint64_t *free_bytes, uint64_t *block_size)
+ {
+   ULARGE_INTEGER avail, total, freeb;
+-  if (!path || !GetDiskFreeSpaceExA(path, &avail, &total, &freeb)) return -1;
++  if (!path) {
++    errno = EINVAL;
++    return -1;
++  }
++  wchar_t *wide = luna_file_path_wide(path, LUNA_AT_FDCWD);
++  if (!wide) return -1;
++  BOOL ok = GetDiskFreeSpaceExW(wide, &avail, &total, &freeb);
++  DWORD err = ok ? 0 : GetLastError();
++  free(wide);
++  if (!ok) return luna_file_error(err);
+   if (total_bytes) *total_bytes = total.QuadPart;
+   /* The quota-aware figure, which is what the caller can actually write. */
+   if (free_bytes)  *free_bytes  = avail.QuadPart;
+@@ -1587,6 +1627,7 @@ static int luna_file_error(DWORD error)
+   case ERROR_FILE_NOT_FOUND:
+   case ERROR_PATH_NOT_FOUND:
+   case ERROR_DELETE_PENDING:
++  case ERROR_INVALID_DRIVE:
+     errno = ENOENT;
+     break;
+   case ERROR_FILE_EXISTS:
+@@ -1652,6 +1693,77 @@ static wchar_t *luna_file_wide(const char *path)
+   }
+   return wide;
+ }
++static int luna_win_is_illegal_char(wchar_t ch)
++{
++  return (ch >= 1 && ch <= 0x1F) || ch == L'"' || ch == L'*' ||
++         ch == L':' || ch == L'<' || ch == L'>' || ch == L'?' || ch == L'|';
++}
++static void luna_file_wide_decode_in_place(wchar_t *s, size_t n)
++{
++  if (!s) return;
++  for (size_t i = 0; i < n; ++i) {
++    if (s[i] >= 0xF001u && s[i] <= 0xF07Fu) {
++      wchar_t orig = (wchar_t)(s[i] - 0xF000u);
++      if (luna_win_is_illegal_char(orig) || orig == L'.' || orig == L' ')
++        s[i] = orig;
++    }
++  }
++}
++static wchar_t *luna_file_path_wide(const char *path, int dirfd)
++{
++  wchar_t *wide = luna_file_wide(path);
++  if (!wide) return NULL;
++  size_t pos = 0;
++  int is_drive = ((wide[0] >= L'A' && wide[0] <= L'Z') ||
++                  (wide[0] >= L'a' && wide[0] <= L'z')) && wide[1] == L':';
++  if (wide[0] == L'\\' && wide[1] == L'\\' &&
++      (wide[2] == L'?' || wide[2] == L'.') && wide[3] == L'\\') {
++    pos = 4;
++    if (!wcsncmp(wide + pos, L"UNC\\", 4) || !wcsncmp(wide + pos, L"UNC/", 4)) {
++      pos += 4;
++      for (int seg = 0; seg < 2 && wide[pos]; ++seg) {
++        while (wide[pos] && wide[pos] != L'/' && wide[pos] != L'\\') ++pos;
++        while (wide[pos] == L'/' || wide[pos] == L'\\') ++pos;
++      }
++    } else if (((wide[pos] >= L'A' && wide[pos] <= L'Z') ||
++                (wide[pos] >= L'a' && wide[pos] <= L'z')) &&
++               wide[pos + 1] == L':') {
++      pos += 2;
++    }
++  } else if ((wide[0] == L'\\' && wide[1] == L'\\') ||
++             (wide[0] == L'/' && wide[1] == L'/')) {
++    pos = 2;
++    for (int seg = 0; seg < 2 && wide[pos]; ++seg) {
++      while (wide[pos] && wide[pos] != L'/' && wide[pos] != L'\\') ++pos;
++      while (wide[pos] == L'/' || wide[pos] == L'\\') ++pos;
++    }
++  } else if (is_drive && (wide[2] == L'/' || wide[2] == L'\\' ||
++                          (dirfd == LUNA_AT_FDCWD && wide[2] == L'\0'))) {
++    pos = 2;
++  }
++  while (wide[pos]) {
++    while (wide[pos] == L'/' || wide[pos] == L'\\') ++pos;
++    if (!wide[pos]) break;
++    size_t seg = pos;
++    while (wide[pos] && wide[pos] != L'/' && wide[pos] != L'\\') ++pos;
++    size_t end = pos;
++    size_t len = end - seg;
++    if ((len == 1 && wide[seg] == L'.') ||
++        (len == 2 && wide[seg] == L'.' && wide[seg + 1] == L'.'))
++      continue;
++    for (size_t k = seg; k < end; ++k) {
++      if (luna_win_is_illegal_char(wide[k]))
++        wide[k] = (wchar_t)(0xF000u + (unsigned)wide[k]);
++    }
++    if (end > seg && (wide[end - 1] == L'.' || wide[end - 1] == L' '))
++      wide[end - 1] = (wchar_t)(0xF000u + (unsigned)wide[end - 1]);
++  }
++  return wide;
++}
++wchar_t *luna_win_path_wide(const char *path, int dirfd)
++{
++  return luna_file_path_wide(path, dirfd);
++}
+ /* RootDirectory keeps relative opens tied to the directory object even if
+  * another thread renames that directory during the operation. */
+ static HANDLE file_native_open(int dirfd, wchar_t *path, DWORD access,
+@@ -1725,7 +1837,7 @@ int luna_file_openat(int dirfd, const char *path, int flags, unsigned mode)
+     errno = (flags & _O_CREAT) ? EINVAL : EISDIR;
+     return -1;
+   }
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, dirfd);
+   if (!wide) return -1;
+   DWORD access = (flags & _O_RDWR) ? GENERIC_READ | GENERIC_WRITE :
+                  (flags & _O_WRONLY) ? GENERIC_WRITE : GENERIC_READ;
+@@ -1795,7 +1907,7 @@ int luna_file_unlinkat(int dirfd, const char *path, int flags)
+     errno = EINVAL;
+     return -1;
+   }
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, dirfd);
+   if (!wide) return -1;
+   HANDLE handle = file_native_open(dirfd, wide, DELETE | FILE_READ_ATTRIBUTES,
+                                    OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS);
+@@ -1834,7 +1946,7 @@ int luna_file_accessat(int dirfd, const char *path, int mode, int flags)
+     errno = EINVAL;
+     return -1;
+   }
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, dirfd);
+   if (!wide) return -1;
+   DWORD access = FILE_READ_ATTRIBUTES | (mode & 4 ? GENERIC_READ : 0) |
+                  (mode & 2 ? GENERIC_WRITE : 0) | (mode & 1 ? GENERIC_EXECUTE : 0);
+@@ -1898,14 +2010,31 @@ static char *file_link_target(HANDLE handle, size_t *length)
+       unc = 2;
+     }
+   }
+-  int needed = count ? WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text,
++  wchar_t stack_buf[512];
++  wchar_t *decoded = NULL;
++  const wchar_t *src = text;
++  if (count > 0) {
++    decoded = count <= (int)(sizeof stack_buf / sizeof stack_buf[0])
++              ? stack_buf
++              : (wchar_t *)malloc((size_t)count * sizeof *decoded);
++    if (!decoded) {
++      errno = ENOMEM;
++      return NULL;
++    }
++    memcpy(decoded, text, (size_t)count * sizeof *decoded);
++    luna_file_wide_decode_in_place(decoded, (size_t)count);
++    src = decoded;
++  }
++  int needed = count ? WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, src,
+                count, NULL, 0, NULL, NULL) : 0;
+   if (count && !needed) {
++    if (decoded != stack_buf) free(decoded);
+     errno = EILSEQ;
+     return NULL;
+   }
+   char *result = malloc((size_t)needed + (size_t)unc + 1);
+   if (!result) {
++    if (decoded != stack_buf) free(decoded);
+     errno = ENOMEM;
+     return NULL;
+   }
+@@ -1913,12 +2042,14 @@ static char *file_link_target(HANDLE handle, size_t *length)
+     result[0] = '\\';
+     result[1] = '\\';
+   }
+-  if (needed && !WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text, count,
++  if (needed && !WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, src, count,
+                                      result + unc, needed, NULL, NULL)) {
++    if (decoded != stack_buf) free(decoded);
+     free(result);
+     errno = EILSEQ;
+     return NULL;
+   }
++  if (decoded && decoded != stack_buf) free(decoded);
+   result[needed + unc] = 0;
+   *length = (size_t)needed + (size_t)unc;
+   return result;
+@@ -1933,7 +2064,7 @@ ptrdiff_t luna_file_readlink(const char *path, char *buffer, size_t capacity)
+     errno = EFAULT;
+     return -1;
+   }
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, LUNA_AT_FDCWD);
+   if (!wide) return -1;
+   HANDLE handle = file_native_open(LUNA_AT_FDCWD, wide, FILE_READ_ATTRIBUTES, OPEN_EXISTING,
+                                    FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT);
+@@ -2051,7 +2182,7 @@ int luna_file_infoat(int dirfd, const char *path, luna_file_info *info, int flag
+   if (!*path && (flags & LUNA_AT_EMPTY_PATH) && dirfd != LUNA_AT_FDCWD)
+     return luna_file_fd_info(dirfd, info);
+   const char *query = !*path && (flags & LUNA_AT_EMPTY_PATH) ? "." : path;
+-  wchar_t *wide = luna_file_wide(query);
++  wchar_t *wide = luna_file_path_wide(query, dirfd);
+   if (!wide) return -1;
+   HANDLE handle = file_native_open(dirfd, wide, FILE_READ_ATTRIBUTES, OPEN_EXISTING,
+                                    FILE_FLAG_BACKUP_SEMANTICS | (flags & LUNA_AT_NOFOLLOW ? FILE_FLAG_OPEN_REPARSE_POINT : 0));
+@@ -2141,8 +2272,24 @@ luna_directory_entry *luna_directory_read(luna_directory *directory)
+   else directory->ready = 0;
+   luna_directory_entry *entry = &directory->entry;
+   int count = (int)(native->FileNameLength / sizeof(wchar_t));
+-  int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, native->FileName, count,
++  wchar_t stack_name[512];
++  wchar_t *decoded = NULL;
++  const wchar_t *src = native->FileName;
++  if (count > 0) {
++    decoded = count <= (int)(sizeof stack_name / sizeof stack_name[0])
++              ? stack_name
++              : (wchar_t *)malloc((size_t)count * sizeof *decoded);
++    if (!decoded) {
++      errno = ENOMEM;
++      return NULL;
++    }
++    memcpy(decoded, native->FileName, (size_t)count * sizeof *decoded);
++    luna_file_wide_decode_in_place(decoded, (size_t)count);
++    src = decoded;
++  }
++  int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, src, count,
+                                    entry->d_name, sizeof entry->d_name - 1, NULL, NULL);
++  if (decoded && decoded != stack_name) free(decoded);
+   if (!length) {
+     errno = GetLastError() == ERROR_INSUFFICIENT_BUFFER ? ENAMETOOLONG : EILSEQ;
+     return NULL;
+@@ -2197,7 +2344,7 @@ long luna_file_pathconf(const char *path, int name)
+     errno = EINVAL;
+     return -1;
+   }
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, LUNA_AT_FDCWD);
+   if (!wide) return -1;
+   HANDLE handle = file_native_open(LUNA_AT_FDCWD, wide, FILE_READ_ATTRIBUTES,
+                                    OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS);
+@@ -2252,7 +2399,7 @@ int luna_file_chmodat(int dirfd, const char *path, unsigned mode, int flags)
+     errno = EINVAL;
+     return -1;
+   }
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, dirfd);
+   if (!wide) return -1;
+   HANDLE handle = file_native_open(dirfd, wide, FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES,
+                                    OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS |
+@@ -2288,9 +2435,9 @@ int luna_file_fd_chmod(int fd, unsigned mode)
+ }
+ int luna_file_symlink(const char *target, const char *path)
+ {
+-  wchar_t *destination = luna_file_wide(path);
++  wchar_t *destination = luna_file_path_wide(path, LUNA_AT_FDCWD);
+   if (!destination) return -1;
+-  wchar_t *source = luna_file_wide(target);
++  wchar_t *source = luna_file_path_wide(target, LUNA_AT_FDCWD);
+   if (!source) {
+     free(destination);
+     return -1;
+@@ -2328,9 +2475,9 @@ int luna_file_symlink(const char *target, const char *path)
+ 
+ int luna_file_link(const char *from, const char *to)
+ {
+-  wchar_t *source = luna_file_wide(from);
++  wchar_t *source = luna_file_path_wide(from, LUNA_AT_FDCWD);
+   if (!source) return -1;
+-  wchar_t *target = luna_file_wide(to);
++  wchar_t *target = luna_file_path_wide(to, LUNA_AT_FDCWD);
+   if (!target) {
+     free(source);
+     return -1;
+@@ -2345,7 +2492,7 @@ int luna_file_link(const char *from, const char *to)
+ int luna_file_mkdir(const char *path, unsigned mode)
+ {
+   (void)mode;
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, LUNA_AT_FDCWD);
+   if (!wide) return -1;
+   int result = _wmkdir(wide);
+   free(wide);
+@@ -2394,7 +2541,7 @@ int luna_file_timesat(int dirfd, const char *path, const luna_file_time times[2]
+   FILETIME native[2];
+   const FILETIME *values[2];
+   if (file_native_times(times, native, values)) return -1;
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, dirfd);
+   if (!wide) return -1;
+   HANDLE handle = file_native_open(dirfd, wide, FILE_WRITE_ATTRIBUTES, OPEN_EXISTING,
+                                    FILE_FLAG_BACKUP_SEMANTICS | (flags & LUNA_AT_NOFOLLOW ? FILE_FLAG_OPEN_REPARSE_POINT : 0));
+@@ -2430,7 +2577,7 @@ int luna_file_set_modified(const char *path, int64_t ms)
+     errno = EINVAL;
+     return -1;
+   }
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, LUNA_AT_FDCWD);
+   if (!wide) return -1;
+   HANDLE handle = CreateFileW(wide, FILE_WRITE_ATTRIBUTES,
+                               FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+@@ -2447,7 +2594,8 @@ int luna_file_set_modified(const char *path, int64_t ms)
+ }
+ int luna_file_rename(const char *from, const char *to)
+ {
+-  wchar_t *source = luna_file_wide(from), *target = luna_file_wide(to);
++  wchar_t *source = luna_file_path_wide(from, LUNA_AT_FDCWD);
++  wchar_t *target = luna_file_path_wide(to, LUNA_AT_FDCWD);
+   if (!source || !target) {
+     free(source);
+     free(target);
+@@ -2461,7 +2609,7 @@ int luna_file_rename(const char *from, const char *to)
+ }
+ int luna_file_unlink(const char *path)
+ {
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, LUNA_AT_FDCWD);
+   if (!wide) return -1;
+   int result = _wunlink(wide);
+   free(wide);
+@@ -2603,7 +2751,7 @@ int luna_file_mkstemps(char *pattern, int suffix_length)
+ }
+ char *luna_file_realpath(const char *path, char *result, size_t capacity)
+ {
+-  wchar_t *wide = luna_file_wide(path);
++  wchar_t *wide = luna_file_path_wide(path, LUNA_AT_FDCWD);
+   if (!wide) return NULL;
+   HANDLE handle = CreateFileW(wide, 0,
+                               FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING,
+@@ -2629,12 +2777,13 @@ char *luna_file_realpath(const char *path, char *result, size_t capacity)
+     luna_file_error(error);
+     return NULL;
+   }
+-  const wchar_t *text = final;
++  wchar_t *text = final;
+   if (!wcsncmp(text, L"\\\\?\\UNC\\", 8)) {
+     final[6] = L'\\';
+     text = final + 6;
+   }
+   else if (!wcsncmp(text, L"\\\\?\\", 4)) text += 4;
++  luna_file_wide_decode_in_place(text, wcslen(text));
+   int needed = WideCharToMultiByte(CP_UTF8, 0, text, -1, NULL, 0, NULL, NULL);
+   if (needed <= 0 || (size_t)needed > capacity) {
+     free(final);
